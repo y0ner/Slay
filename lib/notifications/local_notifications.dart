@@ -77,29 +77,49 @@ class LocalNotifications {
       linux: linuxDetails,
     );
 
-    try {
-      await _plugin.zonedSchedule(
-        id,
-        title,
-        body,
-        scheduled,
-        details,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
-      );
-      return true;
-    } catch (e) {
-      debugPrint('scheduleReminder falló: $e');
-      return false;
+    // Android 12+ (API 31): si el usuario negó el permiso de "alarmas y
+    // recordatorios exactos", zonedSchedule con exactAllowWhileIdle
+    // lanza y la notificación NUNCA se programa. Fallback: reintentar
+    // con modo inexacto (puede atrasarse minutos por doze, pero suena).
+    const exactModes = [
+      AndroidScheduleMode.exactAllowWhileIdle,
+      AndroidScheduleMode.inexactAllowWhileIdle,
+    ];
+    for (final (i, mode) in exactModes.indexed) {
+      try {
+        await _plugin.zonedSchedule(
+          id,
+          title,
+          body,
+          scheduled,
+          details,
+          androidScheduleMode: mode,
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
+        );
+        return true;
+      } catch (e) {
+        if (i == exactModes.length - 1) {
+          debugPrint('scheduleReminder falló: $e');
+          return false;
+        }
+        debugPrint('scheduleReminder ($mode) falló, reintentando inexacto: $e');
+      }
     }
+    return false;
   }
 
   Future<void> cancel(int id) async {
     // Inicialización lazy por si cancel() se llama antes de schedule
     // (caso: dispose de PomodoroScreen sin sesión activa).
-    if (!_initialized) await init();
-    return _plugin.cancel(id);
+    try {
+      if (!_initialized) await init();
+      await _plugin.cancel(id);
+    } catch (e) {
+      // Cancelar no debe romper nunca el flujo del caller (ej. toggle de
+      // una tarea cuando el plugin no está listo).
+      debugPrint('LocalNotifications.cancel falló: $e');
+    }
   }
   Future<void> cancelAll() async {
     if (!_initialized) await init();
@@ -135,21 +155,31 @@ class LocalNotifications {
       linux: LinuxNotificationDetails(),
     );
 
-    try {
-      await _plugin.zonedSchedule(
-        id,
-        title,
-        body,
-        scheduled,
-        details,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
-      );
-      return true;
-    } catch (e) {
-      debugPrint('scheduleSessionEnd falló: $e');
-      return false;
+    // Mismo fallback que scheduleReminder (ver comentario ahí).
+    const exactModes = [
+      AndroidScheduleMode.exactAllowWhileIdle,
+      AndroidScheduleMode.inexactAllowWhileIdle,
+    ];
+    for (final (i, mode) in exactModes.indexed) {
+      try {
+        await _plugin.zonedSchedule(
+          id,
+          title,
+          body,
+          scheduled,
+          details,
+          androidScheduleMode: mode,
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
+        );
+        return true;
+      } catch (e) {
+        if (i == exactModes.length - 1) {
+          debugPrint('scheduleSessionEnd falló: $e');
+          return false;
+        }
+      }
     }
+    return false;
   }
 }

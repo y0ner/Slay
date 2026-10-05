@@ -119,6 +119,9 @@ class TaskListScreen extends ConsumerWidget {
         .where((t) => t.categoryId == categoryId)
         .toList()
       ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+    // Tareas tachadas de esta categoría: alimenta el botón "eliminar
+    // completadas" de la AppBar (sólo visible si hay alguna).
+    final completedHere = list.where((t) => t.isCompleted).toList();
     return Scaffold(
               backgroundColor: Colors.transparent,
               appBar: AppBar(
@@ -128,6 +131,13 @@ class TaskListScreen extends ConsumerWidget {
                 ),
                 title: Text(cat.name),
                 actions: [
+                  if (completedHere.isNotEmpty)
+                    IconButton(
+                      tooltip: 'Eliminar tareas tachadas',
+                      icon: const Icon(Icons.delete_sweep_outlined),
+                      onPressed: () => _confirmDeleteCompleted(
+                          context, ref, completedHere),
+                    ),
                   IconButton(
                     tooltip: 'Reordenar',
                     icon: const Icon(Icons.help_outline),
@@ -255,6 +265,63 @@ class TaskListScreen extends ConsumerWidget {
           SnackBar(content: Text('Error al reordenar: $e')),
         );
       }
+    }
+  }
+
+  /// Confirma y elimina en lote todas las tareas tachadas de la
+  /// categoría. La limpieza de recordatorios/eventos de calendario la
+  /// hace `TaskRepository.deleteMany` para cada tarea.
+  Future<void> _confirmDeleteCompleted(
+    BuildContext context,
+    WidgetRef ref,
+    List<Task> completed,
+  ) async {
+    final n = completed.length;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        title: const Text('Eliminar tareas tachadas'),
+        content: Text(
+          'Se eliminarán $n ${n == 1 ? 'tarea tachada' : 'tareas tachadas'} '
+          'para siempre.\n\nEsta acción no se puede deshacer.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogCtx, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogCtx).colorScheme.error,
+              foregroundColor: Theme.of(dialogCtx).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.pop(dialogCtx, true),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      final pending = await ref
+          .read(taskRepositoryProvider)
+          .deleteMany(completed.map((t) => t.id).toList());
+      ref.invalidate(tasksStreamProvider);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(pending == 0
+              ? '$n ${n == 1 ? 'tarea eliminada' : 'tareas eliminadas'}'
+              // Offline: quedaron encoladas para cuando vuelva internet.
+              : 'Sin conexión: se eliminarán al reconectar'),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error al eliminar: $e')),
+      );
     }
   }
 

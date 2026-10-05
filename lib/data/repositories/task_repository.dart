@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/router/app_router.dart';
 import '../../core/supabase/supabase_retry.dart';
+import '../../notifications/reminder_manager.dart';
 import '../local/app_database.dart';
 import '../models/category.dart' show TaskStatus;
 import '../models/task.dart';
@@ -22,6 +23,11 @@ class TaskRepository {
   final SupabaseClient _client;
   final SyncService? syncService;
   final AppDatabase? db;
+
+  /// Recordatorios: programar/cancelar al crear, editar, (des)completar
+  /// o borrar una tarea. Instancia directa (no provider) para que el
+  /// repo también funcione en tests sin ProviderContainer.
+  final ReminderManager _reminders = ReminderManager.instance;
 
   Future<List<Task>> _getCached() async {
     if (db == null) return [];
@@ -236,7 +242,12 @@ class TaskRepository {
     if (catId != null) payload['category_id'] = catId;
     try {
       final res = await _client.from('tasks').insert(payload).select().single();
-      return Task.fromJson(Map<String, dynamic>.from(res));
+      final created = Task.fromJson(Map<String, dynamic>.from(res));
+      // Programar recordatorio (notificación local + evento calendario).
+      // Fire-and-forget: nunca bloquea ni rompe la creación por un fallo
+      // de plugins nativos.
+      unawaited(_reminders.scheduleTaskReminder(created));
+      return created;
     } catch (e) {
       if (_isNetwork(e)) {
         await syncService?.enqueue(
@@ -245,7 +256,7 @@ class TaskRepository {
           payload: payload,
         );
         final localId = 'local_${DateTime.now().microsecondsSinceEpoch}';
-        return Task(
+        final local = Task(
           id: localId,
           title: title,
           status: TaskStatus.pendiente,
@@ -255,6 +266,10 @@ class TaskRepository {
           reminder: reminder,
           isLocal: true,
         );
+        // Tarea creada offline: igual se programa el recordatorio local;
+        // cuando SyncService reconcilie el id, se migra la alarma.
+        unawaited(_reminders.scheduleTaskReminder(local));
+        return local;
       }
       rethrow;
     }
@@ -267,6 +282,26 @@ class TaskRepository {
     };
     try {
       await _client.from('tasks').update(payload).eq('id', taskId);
+      if (complete) {
+        // Completada → la alarma ya no debe sonar ni dejar evento huérfano.
+        await _reminders.cancelTaskReminder(taskId);
+      } else {
+        // Vuelve a pendiente → re-activar la alarma si su recordatorio
+        // sigue en el futuro (cancelTaskReminder limpió el dedupe).
+        final cached = await _findCachedTask(taskId);
+        if (cached != null) {
+          unawaited(_reminders.scheduleTaskReminder(Task(
+            id: cached.id,
+            title: cached.title,
+            status: TaskStatus.pendiente,
+            date: cached.date,
+            categoryId: cached.categoryId,
+            sortOrder: cached.sortOrder,
+            reminder: cached.reminder,
+            subtaskCount: cached.subtaskCount,
+          )));
+        }
+      }
     } catch (e) {
       if (_isNetwork(e)) {
         await syncService?.enqueue(
@@ -274,6 +309,11 @@ class TaskRepository {
           tableName: 'tasks',
           payload: {'id': taskId, ...payload},
         );
+        if (complete) {
+          try {
+            await _reminders.cancelTaskReminder(taskId);
+          } catch (_) {}
+        }
         return;
       }
       rethrow;
@@ -370,14 +410,38 @@ class TaskRepository {
           tableName: 'tasks',
           payload: {'id': taskId, ...patch},
         );
-        return;
+      } else {
+        rethrow;
       }
-      rethrow;
+    }
+    // Re-programar (o cancelar si reminder == null) tras guardar, en el
+    // caso online y en el offline. Si la tarea no está en cache (raro:
+    // la pantalla la acaba de editar desde la lista), syncAllReminders
+    // la cubrirá en el próximo arranque.
+    final cached = await _findCachedTask(taskId);
+    if (cached != null) {
+      final updated = Task(
+        id: cached.id,
+        title: title ?? cached.title,
+        status: cached.status,
+        date: cached.date,
+        categoryId: cached.categoryId,
+        sortOrder: cached.sortOrder,
+        // null explícito = quitar recordatorio (no "mantener el viejo").
+        reminder: reminder,
+        subtaskCount: cached.subtaskCount,
+        isLocal: cached.isLocal,
+      );
+      unawaited(_reminders.scheduleTaskReminder(updated));
     }
   }
 
   /// Elimina una tarea (y sus subtareas vía cascade).
   Future<void> delete(String taskId) async {
+    // Siempre limpiar la alarma local y el evento de calendario, aunque
+    // el DELETE remoto falle por red (el dispositivo no debe sonar por
+    // una tarea que el usuario ya borró).
+    await _reminders.cancelTaskReminder(taskId);
     try {
       await _client.from('tasks').delete().eq('id', taskId);
     } catch (e) {
@@ -391,6 +455,43 @@ class TaskRepository {
       }
       rethrow;
     }
+  }
+
+  /// Elimina varias tareas en lote (p.ej. "borrar todas las completadas
+  /// de esta categoría"). Limpia recordatorios/eventos de calendario de
+  /// TODAS antes del DELETE, y encola las que fallen por red.
+  ///
+  /// Devuelve la cantidad de tareas cuya operación quedó pendiente de
+  /// sync (0 si todo fue directo).
+  Future<int> deleteMany(List<String> taskIds) async {
+    if (taskIds.isEmpty) return 0;
+    // Limpieza local primero: aunque el DELETE remoto falle, el
+    // dispositivo no debe seguir sonando por tareas borradas.
+    for (final id in taskIds) {
+      try {
+        await _reminders.cancelTaskReminder(id);
+      } catch (_) {
+        // Nunca bloquear el borrado por un fallo de plugins.
+      }
+    }
+    var pending = 0;
+    for (final id in taskIds) {
+      try {
+        await _client.from('tasks').delete().eq('id', id);
+      } catch (e) {
+        if (_isNetwork(e)) {
+          await syncService?.enqueue(
+            op: 'delete',
+            tableName: 'tasks',
+            payload: {'id': id},
+          );
+          pending++;
+        } else {
+          rethrow;
+        }
+      }
+    }
+    return pending;
   }
 
   /// Reordena en bloque (recibe una lista ya ordenada).
@@ -506,6 +607,18 @@ class TaskRepository {
   // ── Helpers ───────────────────────────────────────────────
 
   bool _isNetwork(Object e) => SyncService.isNetworkError(e);
+
+  /// Busca la tarea en el cache local (sin red) para re-programar su
+  /// recordatorio con los datos completos.
+  Future<Task?> _findCachedTask(String taskId) async {
+    try {
+      final cached = await _getCached();
+      for (final t in cached) {
+        if (t.id == taskId) return t;
+      }
+    } catch (_) {}
+    return null;
+  }
 }
 
 // ═══════════════════════════════════════════════════════════════

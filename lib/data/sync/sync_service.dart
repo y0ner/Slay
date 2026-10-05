@@ -7,6 +7,8 @@ import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../local/app_database.dart';
+import '../models/task.dart';
+import '../../notifications/reminder_manager.dart';
 import 'connectivity_provider.dart';
 import 'sync_state.dart';
 
@@ -155,6 +157,38 @@ class SyncService {
     if (localId == null || !localId.startsWith('local_')) return;
     if (op.targetTable == 'tasks') {
       await db.renameCachedTaskId(localId, serverId);
+      // Migrar el recordatorio: la alarma quedó programada con el id
+      // local (hash del id → notifId); con el id server sería otra
+      // alarma distinta y la vieja apuntaría a un id que ya no existe.
+      // Cancelar la del id local y programar la del id real.
+      try {
+        final rows = await db.allCachedTasks();
+        CachedTask? migrated;
+        for (final r in rows) {
+          if (r.id == serverId) {
+            migrated = r;
+            break;
+          }
+        }
+        if (migrated != null) {
+          await ReminderManager.instance.cancelTaskReminder(localId);
+          final rem = migrated.reminder;
+          if (rem != null && rem.isAfter(DateTime.now())) {
+            await ReminderManager.instance.scheduleTaskReminder(Task(
+              id: serverId,
+              title: migrated.title,
+              status: migrated.status,
+              date: migrated.date,
+              categoryId: migrated.categoryId,
+              sortOrder: migrated.sortOrder,
+              reminder: migrated.reminder,
+              subtaskCount: migrated.subtaskCount,
+            ));
+          }
+        }
+      } catch (_) {
+        // Best-effort: el sync no debe fallar por los recordatorios.
+      }
     } else if (op.targetTable == 'categories') {
       await db.renameCachedCategoryId(localId, serverId);
     }
