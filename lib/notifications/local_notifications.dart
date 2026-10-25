@@ -14,6 +14,27 @@ class LocalNotifications {
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
 
+  /// ¿El plugin soporta programar alarmas del SO (zonedSchedule)?
+  ///
+  /// flutter_local_notifications 17.x sólo implementa zonedSchedule en
+  /// Android/iOS/macOS; en Linux (y Windows) la llamada termina en
+  /// `throw UnimplementedError` y la notificación NUNCA se agenda — era
+  /// la causa del "en Linux no avisa cuando termina el intervalo".
+  ///
+  /// En esas plataformas el run de foco vive en un proceso vivo (app
+  /// desktop abierta aunque esté minimizada), así que el controller
+  /// muestra la notificación INMEDIATA justo al terminar cada fase
+  /// (ver `FocusRunNotifier._notifyNow` y `showNotification`).
+  static bool get scheduledAlarmsSupported {
+    if (kIsWeb) return false;
+    return switch (defaultTargetPlatform) {
+      TargetPlatform.android ||
+      TargetPlatform.iOS ||
+      TargetPlatform.macOS => true,
+      _ => false,
+    };
+  }
+
   bool _initialized = false;
 
   /// Inicializa el plugin con los canales y opciones para cada plataforma.
@@ -143,17 +164,7 @@ class LocalNotifications {
 
     final scheduled = tz.TZDateTime.from(when, tz.local);
 
-    const androidDetails = AndroidNotificationDetails(
-      'slay_pomodoro',
-      'Pomodoro',
-      channelDescription: 'Avisos cuando termina un pomodoro.',
-      importance: Importance.high,
-      priority: Priority.high,
-    );
-    const details = NotificationDetails(
-      android: androidDetails,
-      linux: LinuxNotificationDetails(),
-    );
+    const details = _pomodoroDetails;
 
     // Mismo fallback que scheduleReminder (ver comentario ahí).
     const exactModes = [
@@ -181,5 +192,42 @@ class LocalNotifications {
       }
     }
     return false;
+  }
+
+  /// Detalles compartidos del canal "Pomodoro" (programadas e inmediatas).
+  static const _pomodoroDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'slay_pomodoro',
+      'Pomodoro',
+      channelDescription: 'Avisos cuando termina un pomodoro.',
+      importance: Importance.high,
+      priority: Priority.high,
+    ),
+    linux: LinuxNotificationDetails(
+      urgency: LinuxNotificationUrgency.normal,
+    ),
+  );
+
+  /// Muestra una notificación INMEDIATA (sin scheduling).
+  ///
+  /// La usa el run de foco en plataformas donde `zonedSchedule` no está
+  /// implementado (Linux/Windows): el ticker wall-clock detecta el fin de
+  /// fase y el aviso se muestra en ese instante, con el mismo canal
+  /// "Pomodoro" que usa Android para la alarma programada.
+  ///
+  /// Nunca lanza: si no hay daemon de notificaciones (o el plugin no
+  /// está disponible en la plataforma) sólo loguea. Perder un aviso no
+  /// debe romper el run.
+  Future<void> showNotification({
+    required int id,
+    required String title,
+    required String body,
+  }) async {
+    try {
+      if (!_initialized) await init();
+      await _plugin.show(id, title, body, _pomodoroDetails);
+    } catch (e) {
+      debugPrint('LocalNotifications.showNotification falló: $e');
+    }
   }
 }

@@ -11,6 +11,7 @@ import '../../data/repositories/task_repository.dart';
 import '../../notifications/local_notifications.dart';
 import 'focus_history.dart';
 import 'focus_model.dart';
+import 'focus_notifications.dart';
 
 /// Controlador del run de foco (pomodoro v2).
 ///
@@ -384,6 +385,9 @@ class FocusRunNotifier extends Notifier<FocusRunState?> {
           await _persist();
           await LocalNotifications.instance.cancel(_notifId);
           await _stopForegroundService();
+          // Aviso "terminaste tu tarea" — en Linux es el ÚNICO aviso
+          // (antes este fin de run no notificaba en ninguna plataforma).
+          await _notifyNow(phaseEndNotification(s));
           return;
         }
         // Trabajo → descanso: automatic.
@@ -394,14 +398,16 @@ class FocusRunNotifier extends Notifier<FocusRunState?> {
           phaseEndsAtMs:
               next.running ? endAt.millisecondsSinceEpoch : null,
         );
-    await _persist();
-    _ensureHistoryRow();
-    await _schedulePhaseNotification();
-    if (next.running) {
-      _startTicker();
-    } else {
-      _ticker?.cancel();
-    }
+        await _persist();
+        _ensureHistoryRow();
+        await _schedulePhaseNotification();
+        // Aviso "te toca descansar" (inmediato sólo en Linux/Windows).
+        await _notifyNow(phaseEndNotification(s));
+        if (next.running) {
+          _startTicker();
+        } else {
+          _ticker?.cancel();
+        }
       } else {
         // Fin de descanso → trabajo. Automatic.
         final next = advancePhase(s);
@@ -413,6 +419,8 @@ class FocusRunNotifier extends Notifier<FocusRunState?> {
         );
         await _persist();
         await _schedulePhaseNotification();
+        // Aviso "a trabajar de nuevo" (inmediato sólo en Linux/Windows).
+        await _notifyNow(phaseEndNotification(s));
         _startTicker();
       }
     } finally {
@@ -441,25 +449,43 @@ class FocusRunNotifier extends Notifier<FocusRunState?> {
 
   static int get _notifId => 4000001;
 
+  /// Aviso INMEDIATO al terminar una fase — sólo en plataformas sin
+  /// alarmas programadas (Linux/Windows, ver
+  /// `LocalNotifications.scheduledAlarmsSupported`: el plugin no
+  /// implementa `zonedSchedule` ahí y la notificación agendada nunca
+  /// llegaba). En Android/iOS la alarma programada ya dispara en el
+  /// momento exacto; duplicar acá produciría dos avisos.
+  ///
+  /// En desktop el proceso sigue vivo con la app minimizada, así que el
+  /// ticker wall-clock entra acá en el segundo exacto del fin de fase.
+  /// Limitación conocida: si el usuario CIERRA la app no hay proceso que
+  /// avise (igual que cualquier app desktop sin servicio nativo).
+  Future<void> _notifyNow(FocusPhaseNotification n) async {
+    if (LocalNotifications.scheduledAlarmsSupported) return;
+    await LocalNotifications.instance.showNotification(
+      id: _notifId,
+      title: n.title,
+      body: n.body,
+    );
+  }
+
   /// Notificación al final de la fase ACTUAL (trabajo→descanso o
-  /// descanso→trabajo).
+  /// descanso→trabajo). Sólo agenda en plataformas con soporte de
+  /// alarmas: en Linux/Windows el aviso lo muestra `_notifyNow` cuando
+  /// el ticker detecta el fin de fase. Los textos vienen de
+  /// `phaseEndNotification` (compartidos con el aviso inmediato).
   Future<void> _schedulePhaseNotification() async {
     final s = state;
     if (s == null || !s.running || s.phaseEndsAtMs == null) return;
     await LocalNotifications.instance.cancel(_notifId);
     final end = DateTime.fromMillisecondsSinceEpoch(s.phaseEndsAtMs!);
     if (end.isBefore(DateTime.now())) return;
-    final isWorkPhase = s.phase.isWork;
-    final title = isWorkPhase
-        ? 'Descanso — ${s.taskTitle}'
-        : 'A trabajar — ${s.taskTitle}';
-    final body = isWorkPhase
-        ? 'Terminó el intervalo ${s.phase.index + 1}/${s.config.intervalCount}. Tomá ${s.config.breakMinutes} min.'
-        : 'Arranca el intervalo ${s.phase.index + 2}/${s.config.intervalCount}.';
+    if (!LocalNotifications.scheduledAlarmsSupported) return;
+    final n = phaseEndNotification(s);
     await LocalNotifications.instance.scheduleSessionEnd(
       id: _notifId,
-      title: title,
-      body: body,
+      title: n.title,
+      body: n.body,
       when: end,
     );
   }
