@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import 'finance_tables.dart';
+
 part 'app_database.g.dart';
 
 /// Tabla de operaciones pendientes. Cada vez que una operación contra
@@ -56,7 +58,16 @@ class CachedTasks extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-@DriftDatabase(tables: [PendingOps, CachedCategories, CachedTasks])
+@DriftDatabase(
+  tables: [
+    PendingOps,
+    CachedCategories,
+    CachedTasks,
+    FinanceAccounts,
+    FinanceCategories,
+    FinanceTransactions,
+  ],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
@@ -65,26 +76,35 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(QueryExecutor executor) : super(executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        // Fase 0: agregamos `isLocal` a `CachedCategories`. Como todavía
-        // no hidratamos el cache de forma estable, lo más simple es
-        // borrar y recrear todas las tablas con el schema nuevo.
-        //
-        // `m.createAll()` solo crea las tablas que NO existen; si la
-        // tabla ya estaba (de un schema viejo), la deja como está. Por
-        // eso hacemos `DROP TABLE IF EXISTS` explícito antes.
-        onUpgrade: (m, from, to) async {
-          for (final table in ['pending_ops', 'cached_categories', 'cached_tasks']) {
-            await m.database.customStatement('DROP TABLE IF EXISTS $table');
-          }
-          await m.createAll();
-        },
-        // Cold start (instalación nueva) — crear todo desde cero.
-        onCreate: (m) async => m.createAll(),
-      );
+    // v1 → v2: agregamos `isLocal` a `CachedCategories`. Como todavía
+    // no hidratamos el cache de forma estable, lo más simple es
+    // borrar y recrear las tablas de cache con el schema nuevo.
+    //
+    // v2 → v3: SOLO se crean las tablas de finanzas; el cache de
+    // tareas/categorías del usuario se conserva intacto.
+    //
+    // `m.createAll()` solo crea las tablas que NO existen; si la
+    // tabla ya estaba (de un schema viejo), la deja como está. Por
+    // eso el DROP explícito queda limitado a `from < 2`.
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        for (final table in [
+          'pending_ops',
+          'cached_categories',
+          'cached_tasks',
+        ]) {
+          await m.database.customStatement('DROP TABLE IF EXISTS $table');
+        }
+      }
+      await m.createAll();
+    },
+    // Cold start (instalación nueva) — crear todo desde cero.
+    onCreate: (m) async => m.createAll(),
+  );
 
   // ── Pending ops ──────────────────────────────────────────
 
@@ -138,6 +158,12 @@ class AppDatabase extends _$AppDatabase {
       updatedAt: existing.updatedAt,
     ));
   }
+
+  // ── Finanzas ───────────────────────────────────────────
+  //
+  // Las consultas de finanzas viven en los repositorios de
+  // `lib/features/finance/data/repositories/` para mantener el schema
+  // local separado de la lógica del módulo.
 
   // ── Cached categories ──────────────────────────────────
 
