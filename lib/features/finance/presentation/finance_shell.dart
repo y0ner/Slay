@@ -1,0 +1,90 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../theme/finance_theme.dart';
+import 'widgets/finance_bottom_bar.dart';
+
+/// Shell inmersivo del módulo de Finanzas.
+///
+/// Vive FUERA del `ShellRoute` de Slay: al montarse oculta la barra
+/// inferior de tareas y aplica `FinanceTheme` solo a este subárbol. Por
+/// eso el botón "Volver a Slay" puede regresar a `/` sin arrastrar la
+/// paleta oscura.
+class FinanceShell extends StatelessWidget {
+  const FinanceShell({
+    super.key,
+    required this.currentLocation,
+    required this.child,
+  });
+
+  final String currentLocation;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final activeTab = FinanceTab.fromLocation(currentLocation);
+
+    return Theme(
+      data: FinanceTheme.dark,
+      child: Scaffold(
+        backgroundColor: FinanceColors.background,
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              const _FinanceHeader(),
+              Expanded(child: child),
+            ],
+          ),
+        ),
+        bottomNavigationBar: FinanceBottomBar(
+          activeTab: activeTab,
+          onSelected: (tab) {
+            if (tab == activeTab) return;
+            context.go(tab.path);
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _FinanceHeader extends StatelessWidget {
+  const _FinanceHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(6, 6, 14, 6),
+      decoration: const BoxDecoration(
+        color: FinanceColors.background,
+        border: Border(
+          bottom: BorderSide(color: FinanceColors.divider, width: 0.5),
+        ),
+      ),
+      child: Row(
+        children: [
+          TextButton.icon(
+            onPressed: () => context.go('/'),
+            icon: const Icon(Icons.arrow_back_ios_new, size: 14),
+            label: const Text('Volver a Slay'),
+            style: TextButton.styleFrom(
+              foregroundColor: FinanceColors.textSecondary,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+          ),
+          const Spacer(),
+          const Icon(
+            Icons.account_balance_wallet,
+            size: 17,
+            color: FinanceColors.income,
+          ),
+          const SizedBox(width: 6),
+          const Text('Finanzas', style: FinanceTextStyles.sectionTitle),
+        ],
+      ),
+    );
+  }
+}

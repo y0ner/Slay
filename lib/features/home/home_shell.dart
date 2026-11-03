@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/theme/terminal_theme.dart';
 import '../../data/models/category.dart';
 import '../../data/repositories/category_repository.dart';
 import '../../data/repositories/task_repository.dart';
@@ -35,6 +34,7 @@ class HomeShell extends ConsumerWidget {
     _TabSpec('/tasks',     Icons.list_alt_outlined,    Icons.list_alt,    'Tareas'),
     _TabSpec('/pomodoro',  Icons.timer_outlined,       Icons.timer,       'Pomodoro'),
     _TabSpec('/calendar',  Icons.calendar_month_outlined, Icons.calendar_month, 'Calendario'),
+    _TabSpec('/finance',   Icons.account_balance_wallet_outlined, Icons.account_balance_wallet, 'Finanzas'),
     _TabSpec('/settings',  Icons.settings_outlined,    Icons.settings,    'Ajustes'),
   ];
 

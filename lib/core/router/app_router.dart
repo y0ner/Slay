@@ -6,6 +6,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../features/about/about_screen.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/calendar/calendar_screen.dart';
+import '../../features/finance/presentation/finance_shell.dart';
+import '../../features/finance/presentation/screens/finance_section_overview_screen.dart';
 import '../../features/home/home_shell.dart';
 import '../../features/my_day/my_day_screen.dart';
 import '../../features/pomodoro/pomodoro_screen.dart';
@@ -100,6 +102,59 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/settings',
             pageBuilder: (_, __) => const NoTransitionPage(child: SettingsScreen()),
+          ),
+        ],
+      ),
+
+      // ── Shell de Finanzas (fuera del shell de Slay) ────
+      // Tema oscuro propio, barra inferior de 4 pestañas y botón
+      // "Volver a Slay". Al no estar anidado en el ShellRoute de Slay,
+      // la barra de Mi Día/Tareas/etc. desaparece por completo.
+      ShellRoute(
+        builder: (context, state, child) => FinanceShell(
+          currentLocation: state.uri.path,
+          child: child,
+        ),
+        routes: [
+          GoRoute(
+            path: '/finance',
+            pageBuilder: (_, __) => const NoTransitionPage(
+              child: FinanceSectionOverviewScreen(
+                section: FinanceSection.transactions,
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '/finance/transactions',
+            pageBuilder: (_, __) => const NoTransitionPage(
+              child: FinanceSectionOverviewScreen(
+                section: FinanceSection.transactions,
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '/finance/stats',
+            pageBuilder: (_, __) => const NoTransitionPage(
+              child: FinanceSectionOverviewScreen(
+                section: FinanceSection.stats,
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '/finance/accounts',
+            pageBuilder: (_, __) => const NoTransitionPage(
+              child: FinanceSectionOverviewScreen(
+                section: FinanceSection.accounts,
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '/finance/more',
+            pageBuilder: (_, __) => const NoTransitionPage(
+              child: FinanceSectionOverviewScreen(
+                section: FinanceSection.more,
+              ),
+            ),
           ),
         ],
       ),
