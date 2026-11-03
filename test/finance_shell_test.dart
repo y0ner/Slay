@@ -10,6 +10,7 @@ import 'package:slay_flutter/features/finance/domain/finance_transaction.dart';
 import 'package:slay_flutter/features/finance/presentation/finance_providers.dart';
 import 'package:slay_flutter/features/finance/presentation/finance_shell.dart';
 import 'package:slay_flutter/features/finance/presentation/screens/finance_section_overview_screen.dart';
+import 'package:slay_flutter/features/finance/presentation/screens/transactions_screen.dart';
 import 'package:slay_flutter/features/finance/theme/finance_theme.dart';
 import 'package:slay_flutter/features/home/home_shell.dart';
 
@@ -31,17 +32,13 @@ void main() {
             GoRoute(
               path: '/finance',
               pageBuilder: (_, __) => const NoTransitionPage(
-                child: FinanceSectionOverviewScreen(
-                  section: FinanceSection.transactions,
-                ),
+                child: TransactionsScreen(),
               ),
             ),
             GoRoute(
               path: '/finance/transactions',
               pageBuilder: (_, __) => const NoTransitionPage(
-                child: FinanceSectionOverviewScreen(
-                  section: FinanceSection.transactions,
-                ),
+                child: TransactionsScreen(),
               ),
             ),
             GoRoute(
@@ -113,7 +110,9 @@ void main() {
     expect(find.text('Estad.'), findsOneWidget);
     expect(find.text('Cuentas'), findsOneWidget);
     expect(find.text('Más'), findsOneWidget);
-    expect(find.text('Transacciones'), findsOneWidget);
+    expect(find.text('Diario'), findsOneWidget);
+    expect(find.text('Calendario'), findsOneWidget);
+    expect(find.text('Mensual'), findsOneWidget);
 
     final navContext = tester.element(find.text('Trans.'));
     expect(

@@ -21,6 +21,17 @@ final financeMonthlyTransactionsProvider = StreamProvider.autoDispose
           .watchTransactions(from: start, toExclusive: end);
     });
 
+/// Movimientos de un año completo. La vista Mensual los agrupa por mes y
+/// por semana sin volver a consultar la base en cada expansión.
+final financeYearTransactionsProvider = StreamProvider.autoDispose
+    .family<List<FinanceTransaction>, int>((ref, year) {
+      final start = DateTime(year);
+      final end = DateTime(year + 1);
+      return ref
+          .watch(financeTransactionRepositoryProvider)
+          .watchTransactions(from: start, toExclusive: end);
+    });
+
 /// Cuentas visibles (las ocultas desde el menú de Cuentas no se muestran).
 /// Antes de emitir siembra Cash/Accounts/Card si la tabla está vacía, para
 /// que el formulario de la Capa 2 pueda guardar desde el primer arranque.

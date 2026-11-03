@@ -9,6 +9,7 @@ import '../../features/calendar/calendar_screen.dart';
 import '../../features/finance/presentation/finance_shell.dart';
 import '../../features/finance/presentation/screens/finance_section_overview_screen.dart';
 import '../../features/finance/presentation/screens/transaction_form_screen.dart';
+import '../../features/finance/presentation/screens/transactions_screen.dart';
 import '../../features/home/home_shell.dart';
 import '../../features/my_day/my_day_screen.dart';
 import '../../features/pomodoro/pomodoro_screen.dart';
@@ -120,17 +121,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/finance',
             pageBuilder: (_, __) => const NoTransitionPage(
-              child: FinanceSectionOverviewScreen(
-                section: FinanceSection.transactions,
-              ),
+              child: TransactionsScreen(),
             ),
           ),
           GoRoute(
             path: '/finance/transactions',
             pageBuilder: (_, __) => const NoTransitionPage(
-              child: FinanceSectionOverviewScreen(
-                section: FinanceSection.transactions,
-              ),
+              child: TransactionsScreen(),
             ),
           ),
           GoRoute(
