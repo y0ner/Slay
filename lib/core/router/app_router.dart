@@ -8,6 +8,7 @@ import '../../features/auth/login_screen.dart';
 import '../../features/calendar/calendar_screen.dart';
 import '../../features/finance/presentation/finance_shell.dart';
 import '../../features/finance/presentation/screens/finance_section_overview_screen.dart';
+import '../../features/finance/presentation/screens/transaction_form_screen.dart';
 import '../../features/home/home_shell.dart';
 import '../../features/my_day/my_day_screen.dart';
 import '../../features/pomodoro/pomodoro_screen.dart';
@@ -157,6 +158,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ),
           ),
         ],
+      ),
+
+      // Formulario de transacción: pantalla completa, fuera del shell
+      // para que el teclado numérico y el header propios no compartan
+      // espacio con la barra de 4 pestañas.
+      GoRoute(
+        path: '/finance/transactions/new',
+        builder: (_, __) => const TransactionFormScreen(),
       ),
 
       // ── Pantallas modales (fuera del shell) ────────────

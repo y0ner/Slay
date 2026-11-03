@@ -157,7 +157,12 @@ class _TransactionsSection extends StatelessWidget {
       }
     }
 
-    return ListView(padding: _pagePadding, children: children);
+    // El FAB de "nuevo movimiento" flota sobre la lista; dejamos aire
+    // al final para que no tape el último movimiento.
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 96),
+      children: children,
+    );
   }
 }
 

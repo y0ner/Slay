@@ -22,9 +22,13 @@ final financeMonthlyTransactionsProvider = StreamProvider.autoDispose
     });
 
 /// Cuentas visibles (las ocultas desde el menú de Cuentas no se muestran).
+/// Antes de emitir siembra Cash/Accounts/Card si la tabla está vacía, para
+/// que el formulario de la Capa 2 pueda guardar desde el primer arranque.
 final financeVisibleAccountsProvider =
-    StreamProvider.autoDispose<List<FinanceAccount>>((ref) {
-      return ref.watch(financeAccountRepositoryProvider).watchAccounts();
+    StreamProvider.autoDispose<List<FinanceAccount>>((ref) async* {
+      final repository = ref.watch(financeAccountRepositoryProvider);
+      await repository.ensureSeeded();
+      yield* repository.watchAccounts();
     });
 
 /// Categorías de ingreso y gasto. Escuchar este stream dispara la siembra

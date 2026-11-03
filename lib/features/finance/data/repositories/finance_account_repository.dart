@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
@@ -18,6 +19,45 @@ class FinanceAccountRepository {
   final AppDatabase _db;
 
   static final Uuid _uuid = Uuid();
+
+  /// Crea las tres cuentas base de los screenshots la primera vez que
+  /// el módulo abre la pestaña de Cuentas o el formulario. Es idempotente
+  /// y solo actúa si la tabla está completamente vacía: si el usuario ya
+  /// tiene cuentas (o las creó en la Capa 4), no se toca nada.
+  Future<void> ensureSeeded() async {
+    final count = _db.financeAccounts.id.count();
+    final row = await (_db.selectOnly(
+      _db.financeAccounts,
+    )..addColumns([count])).getSingle();
+    if ((row.read(count) ?? 0) > 0) return;
+
+    final now = DateTime.now();
+    await _db.batch((batch) {
+      batch.insertAllOnConflictUpdate(_db.financeAccounts, [
+        FinanceAccountsCompanion.insert(
+          id: 'c3000000-0000-4000-8000-000000000001',
+          name: 'Cash',
+          type: FinanceAccountType.cash.name,
+          sortOrder: const Value(0),
+          updatedAt: now,
+        ),
+        FinanceAccountsCompanion.insert(
+          id: 'c3000000-0000-4000-8000-000000000002',
+          name: 'Accounts',
+          type: FinanceAccountType.account.name,
+          sortOrder: const Value(1),
+          updatedAt: now,
+        ),
+        FinanceAccountsCompanion.insert(
+          id: 'c3000000-0000-4000-8000-000000000003',
+          name: 'Card',
+          type: FinanceAccountType.card.name,
+          sortOrder: const Value(2),
+          updatedAt: now,
+        ),
+      ]);
+    });
+  }
 
   Stream<List<FinanceAccount>> watchAccounts({bool includeHidden = false}) {
     return _query(

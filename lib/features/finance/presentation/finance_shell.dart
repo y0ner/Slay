@@ -44,6 +44,16 @@ class FinanceShell extends StatelessWidget {
             context.go(tab.path);
           },
         ),
+        floatingActionButton: activeTab == FinanceTab.transactions
+            ? FloatingActionButton(
+                key: const Key('finance_add_transaction'),
+                tooltip: 'Nuevo movimiento',
+                backgroundColor: FinanceColors.fab,
+                foregroundColor: Colors.white,
+                onPressed: () => context.push('/finance/transactions/new'),
+                child: const Icon(Icons.add),
+              )
+            : null,
       ),
     );
   }
