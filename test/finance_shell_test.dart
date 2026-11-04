@@ -9,6 +9,7 @@ import 'package:slay_flutter/features/finance/domain/finance_category.dart';
 import 'package:slay_flutter/features/finance/domain/finance_transaction.dart';
 import 'package:slay_flutter/features/finance/presentation/finance_providers.dart';
 import 'package:slay_flutter/features/finance/presentation/finance_shell.dart';
+import 'package:slay_flutter/features/finance/presentation/screens/accounts_screen.dart';
 import 'package:slay_flutter/features/finance/presentation/screens/finance_section_overview_screen.dart';
 import 'package:slay_flutter/features/finance/presentation/screens/transactions_screen.dart';
 import 'package:slay_flutter/features/finance/theme/finance_theme.dart';
@@ -52,9 +53,7 @@ void main() {
             GoRoute(
               path: '/finance/accounts',
               pageBuilder: (_, __) => const NoTransitionPage(
-                child: FinanceSectionOverviewScreen(
-                  section: FinanceSection.accounts,
-                ),
+                child: AccountsScreen(),
               ),
             ),
             GoRoute(
@@ -87,6 +86,9 @@ void main() {
             (ref, month) => Stream.value(const <FinanceTransaction>[]),
           ),
           financeVisibleAccountsProvider.overrideWith(
+            (ref) => Stream.value(const <FinanceAccount>[]),
+          ),
+          financeAllAccountsProvider.overrideWith(
             (ref) => Stream.value(const <FinanceAccount>[]),
           ),
           financeAllCategoriesProvider.overrideWith(
@@ -125,6 +127,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.text('Capital'), findsOneWidget);
     expect(find.text('Tu patrimonio en pesos colombianos'), findsOneWidget);
+    expect(find.byKey(const Key('accounts_stats')), findsOneWidget);
+    expect(find.byKey(const Key('accounts_menu')), findsOneWidget);
 
     await tester.tap(find.text('Más'));
     await tester.pump();

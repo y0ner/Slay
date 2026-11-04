@@ -166,6 +166,77 @@ void main() {
     );
   });
 
+  group('Gestión de cuentas', () {
+    test('ocultar una cuenta la saca de visibles sin borrarla', () async {
+      final account = await accounts.createAccount(
+        name: 'Cuenta inactiva',
+        type: FinanceAccountType.account,
+      );
+
+      await accounts.setHidden(account.id, true);
+
+      expect(await accounts.getAccounts(), isEmpty);
+      final all = await accounts.getAccounts(includeHidden: true);
+      expect(all.single.id, account.id);
+      expect(all.single.isHidden, isTrue);
+
+      await accounts.setHidden(account.id, false);
+      expect((await accounts.getAccounts()).single.id, account.id);
+    });
+
+    test('reordena las cuentas según los ids recibidos', () async {
+      final cash = await accounts.createAccount(
+        name: 'Cash',
+        type: FinanceAccountType.cash,
+      );
+      final bank = await accounts.createAccount(
+        name: 'Banco',
+        type: FinanceAccountType.account,
+      );
+      final card = await accounts.createAccount(
+        name: 'Tarjeta',
+        type: FinanceAccountType.card,
+      );
+
+      await accounts.reorder([card.id, cash.id, bank.id]);
+
+      final ordered = await accounts.getAccounts();
+      expect(ordered.map((account) => account.id).toList(), [
+        card.id,
+        cash.id,
+        bank.id,
+      ]);
+    });
+
+    test('cambiar el saldo inicial conserva los movimientos', () async {
+      final account = await accounts.createAccount(
+        name: 'Cash',
+        type: FinanceAccountType.cash,
+        initialBalance: 100000,
+      );
+      final category = await categoryOf(FinanceCategoryType.expense);
+      await transactions.createTransaction(
+        type: FinanceTransactionType.expense,
+        amount: 20000,
+        accountId: account.id,
+        categoryId: category.id,
+        date: DateTime(2026, 7, 16),
+      );
+
+      final updated = await accounts.updateAccount(
+        account.id,
+        initialBalance: 150000,
+      );
+
+      expect(updated.initialBalance, 150000);
+      expect(updated.currentBalance, 130000);
+      expect(
+        (await transactions.getTransactions(accountId: account.id)).length,
+        1,
+      );
+    });
+  });
+
   group('Validaciones', () {
     test('rechaza una transferencia a la misma cuenta', () async {
       final account = await accounts.createAccount(

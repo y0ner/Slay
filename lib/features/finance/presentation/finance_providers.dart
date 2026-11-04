@@ -42,6 +42,16 @@ final financeVisibleAccountsProvider =
       yield* repository.watchAccounts();
     });
 
+/// Todas las cuentas, incluidas las ocultas. La pantalla de Cuentas la usa
+/// para gestionar visibilidad y orden sin perder de vista las cuentas
+/// inactivas; los totales se calculan solo con las visibles.
+final financeAllAccountsProvider =
+    StreamProvider.autoDispose<List<FinanceAccount>>((ref) async* {
+      final repository = ref.watch(financeAccountRepositoryProvider);
+      await repository.ensureSeeded();
+      yield* repository.watchAccounts(includeHidden: true);
+    });
+
 /// Categorías de ingreso y gasto. Escuchar este stream dispara la siembra
 /// idempotente de las 25 categorías por defecto.
 final financeAllCategoriesProvider =
