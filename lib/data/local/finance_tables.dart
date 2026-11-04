@@ -35,6 +35,21 @@ class FinanceCategories extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// IDs de entidades de Finanzas que ya existen en Supabase. Permite
+/// distinguir un borrado remoto (hay snapshot, la fila no está arriba)
+/// de una fila local que todavía no se subió (no hay snapshot).
+@DataClassName('FinanceSyncSnapshotRow')
+class FinanceSyncSnapshots extends Table {
+  // No se llama `tableName`: Drift reserva ese getter para el nombre
+  // físico de la tabla y exige que devuelva un literal.
+  TextColumn get targetTable => text()();
+  TextColumn get entityId => text()();
+  DateTimeColumn get syncedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {targetTable, entityId};
+}
+
 /// Movimientos financieros. `accountId` es la cuenta origen (o la única
 /// cuenta en ingresos/gastos) y `toAccountId` solo aplica a transferencias.
 @DataClassName('FinanceTransactionRow')

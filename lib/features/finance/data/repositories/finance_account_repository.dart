@@ -1,11 +1,14 @@
 import 'package:drift/drift.dart';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../../data/local/app_database.dart';
 import '../../domain/finance_account.dart';
 import '../../domain/money.dart';
+import '../sync/finance_sync_queue.dart';
+import '../sync/finance_sync_service.dart';
 import 'finance_exceptions.dart';
 
 /// Acceso local (Drift) a las cuentas del módulo de Finanzas.
@@ -14,9 +17,10 @@ import 'finance_exceptions.dart';
 /// crea igual al saldo inicial y lo recalculan los repositorios de
 /// transacciones cada vez que hay un movimiento.
 class FinanceAccountRepository {
-  FinanceAccountRepository(this._db);
+  FinanceAccountRepository(this._db, {FinanceSyncQueue? sync}) : _sync = sync;
 
   final AppDatabase _db;
+  final FinanceSyncQueue? _sync;
 
   static final Uuid _uuid = Uuid();
 
@@ -113,7 +117,7 @@ class FinanceAccountRepository {
           ),
         );
 
-    return FinanceAccount(
+    final account = FinanceAccount(
       id: id,
       name: cleanName,
       type: type,
@@ -122,6 +126,8 @@ class FinanceAccountRepository {
       sortOrder: nextOrder,
       updatedAt: now,
     );
+    await _enqueue('create', _payload(account));
+    return account;
   }
 
   /// Edita los datos de la cuenta. Si cambia el saldo inicial, el saldo
@@ -177,6 +183,7 @@ class FinanceAccountRepository {
     if (updated == null) {
       throw FinanceValidationException('No existe la cuenta $id.');
     }
+    await _enqueue('update', _payload(updated));
     return updated;
   }
 
@@ -186,18 +193,23 @@ class FinanceAccountRepository {
   /// Renumera `sortOrder` según el orden visual final (drag & drop).
   Future<void> reorder(List<String> orderedIds) async {
     if (orderedIds.isEmpty) return;
+    final now = DateTime.now();
     await _db.transaction(() async {
       for (var i = 0; i < orderedIds.length; i++) {
         await (_db.update(
           _db.financeAccounts,
         )..where((t) => t.id.equals(orderedIds[i]))).write(
-          FinanceAccountsCompanion(
-            sortOrder: Value(i),
-            updatedAt: Value(DateTime.now()),
-          ),
+          FinanceAccountsCompanion(sortOrder: Value(i), updatedAt: Value(now)),
         );
       }
     });
+    for (var i = 0; i < orderedIds.length; i++) {
+      await _enqueue('update', {
+        'id': orderedIds[i],
+        'sort_order': i,
+        'updated_at': now.toUtc().toIso8601String(),
+      });
+    }
   }
 
   /// Borra una cuenta vacía. Si tiene movimientos se rechaza para no
@@ -219,6 +231,7 @@ class FinanceAccountRepository {
     }
 
     await (_db.delete(_db.financeAccounts)..where((t) => t.id.equals(id))).go();
+    await _enqueue('delete', {'id': id});
   }
 
   Selectable<FinanceAccountRow> _query({required bool includeHidden}) {
@@ -251,10 +264,38 @@ class FinanceAccountRepository {
     sortOrder: row.sortOrder,
     updatedAt: row.updatedAt,
   );
+
+  Map<String, dynamic> _payload(FinanceAccount account) => {
+    'id': account.id,
+    'name': account.name,
+    'type': account.type.name,
+    'initial_balance': account.initialBalance,
+    'current_balance': account.currentBalance,
+    'is_hidden': account.isHidden,
+    'sort_order': account.sortOrder,
+    'updated_at': account.updatedAt.toUtc().toIso8601String(),
+  };
+
+  Future<void> _enqueue(String op, Map<String, dynamic> payload) async {
+    final queue = _sync;
+    if (queue == null) return;
+    try {
+      await queue.enqueue(
+        op: op,
+        tableName: 'finance_accounts',
+        payload: payload,
+      );
+    } catch (error) {
+      debugPrint('FinanceAccountRepository sync: $error');
+    }
+  }
 }
 
 final financeAccountRepositoryProvider = Provider<FinanceAccountRepository>((
   ref,
 ) {
-  return FinanceAccountRepository(ref.watch(appDatabaseProvider));
+  return FinanceAccountRepository(
+    ref.watch(appDatabaseProvider),
+    sync: ref.watch(financeSyncServiceProvider),
+  );
 });

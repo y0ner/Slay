@@ -66,6 +66,16 @@ final financeRangeTransactionsProvider = StreamProvider.autoDispose
           );
     });
 
+/// Todos los movimientos guardados. Lo consume el modo de búsqueda y
+/// filtros de Transacciones, que debe poder encontrar movimientos fuera
+/// del mes que está visible en la cabecera.
+final financeAllTransactionsProvider =
+    StreamProvider.autoDispose<List<FinanceTransaction>>((ref) {
+      return ref
+          .watch(financeTransactionRepositoryProvider)
+          .watchTransactions();
+    });
+
 /// Cuentas visibles (las ocultas desde el menú de Cuentas no se muestran).
 /// Antes de emitir siembra Cash/Accounts/Card si la tabla está vacía, para
 /// que el formulario de la Capa 2 pueda guardar desde el primer arranque.

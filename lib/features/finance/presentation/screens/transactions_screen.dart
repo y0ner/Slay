@@ -10,6 +10,7 @@ import '../../theme/finance_theme.dart';
 import '../finance_providers.dart';
 import '../widgets/finance_empty_state.dart';
 import '../widgets/finance_metrics_banner.dart';
+import '../widgets/transaction_filter_sheet.dart';
 
 /// Pantalla de Transacciones con sus tres sub-pestañas.
 ///
@@ -30,8 +31,12 @@ class TransactionsScreen extends ConsumerStatefulWidget {
 }
 
 class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
+  final _searchController = TextEditingController();
   late DateTime _anchor;
   _TransactionsViewTab _tab = _TransactionsViewTab.daily;
+  bool _searchOpen = false;
+  String _searchQuery = '';
+  FinanceTransactionFilters _filters = FinanceTransactionFilters.empty;
 
   @override
   void initState() {
@@ -40,7 +45,14 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     _anchor = DateTime(initial.year, initial.month);
   }
 
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   bool get _isMonthly => _tab == _TransactionsViewTab.monthly;
+  bool get _isFiltering => _searchQuery.trim().isNotEmpty || _filters.isActive;
 
   void _selectTab(_TransactionsViewTab tab) {
     if (tab == _tab) return;
@@ -55,17 +67,62 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     });
   }
 
+  void _toggleSearch() {
+    setState(() {
+      _searchOpen = !_searchOpen;
+      if (!_searchOpen) {
+        _searchController.clear();
+        _searchQuery = '';
+      }
+    });
+  }
+
+  void _onSearchChanged(String value) {
+    setState(() => _searchQuery = value);
+  }
+
+  void _clearAllFilters() {
+    _searchController.clear();
+    setState(() {
+      _searchQuery = '';
+      _filters = FinanceTransactionFilters.empty;
+      _searchOpen = false;
+    });
+  }
+
+  Future<void> _openFilters() async {
+    final accounts =
+        ref.read(financeVisibleAccountsProvider).valueOrNull ??
+        const <FinanceAccount>[];
+    final categories =
+        ref.read(financeAllCategoriesProvider).valueOrNull ??
+        const <FinanceCategory>[];
+
+    final result = await showFinanceTransactionFilterSheet(
+      context,
+      filters: _filters,
+      accounts: accounts,
+      categories: categories,
+    );
+    if (!mounted || result == null) return;
+    setState(() => _filters = result);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final monthTransactions = _isMonthly
-        ? null
-        : ref.watch(financeMonthlyTransactionsProvider(_anchor));
-    final yearTransactions = _isMonthly
-        ? ref.watch(financeYearTransactionsProvider(_anchor.year))
-        : null;
-    final activeTransactions = _isMonthly
-        ? yearTransactions!
-        : monthTransactions!;
+    final filtering = _isFiltering;
+    final AsyncValue<List<FinanceTransaction>> activeTransactions;
+    if (filtering) {
+      activeTransactions = ref.watch(financeAllTransactionsProvider);
+    } else if (_isMonthly) {
+      activeTransactions = ref.watch(
+        financeYearTransactionsProvider(_anchor.year),
+      );
+    } else {
+      activeTransactions = ref.watch(
+        financeMonthlyTransactionsProvider(_anchor),
+      );
+    }
 
     final accounts =
         ref.watch(financeVisibleAccountsProvider).valueOrNull ??
@@ -80,22 +137,51 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       for (final category in categories) category.id: category,
     };
 
-    final transactions =
+    final source =
         activeTransactions.valueOrNull ?? const <FinanceTransaction>[];
+    final transactions = filtering
+        ? _applySearchAndFilters(
+            source,
+            accountsById: accountsById,
+            categoriesById: categoriesById,
+          )
+        : source;
     final totals = FinancePeriodTotals.fromTransactions(transactions);
 
     return Column(
       key: const Key('transactions_screen'),
       children: [
         _PeriodHeader(
-          label: _isMonthly
-              ? '${_anchor.year}'
-              : financeMonthYearLabel(_anchor),
+          label: filtering
+              ? (_searchQuery.trim().isEmpty
+                    ? 'Resultados filtrados'
+                    : 'Resultados de búsqueda')
+              : (_isMonthly
+                    ? '${_anchor.year}'
+                    : financeMonthYearLabel(_anchor)),
           onPrevious: () => _movePeriod(-1),
           onNext: () => _movePeriod(1),
           isYear: _isMonthly,
+          filtering: filtering,
+          filterCount: _filters.activeCount,
+          searchOpen: _searchOpen,
+          onSearch: _toggleSearch,
+          onFilter: _openFilters,
         ),
-        _TransactionsTabBar(selected: _tab, onSelected: _selectTab),
+        if (_searchOpen)
+          _SearchField(
+            controller: _searchController,
+            onChanged: _onSearchChanged,
+            onClose: _toggleSearch,
+          ),
+        if (filtering)
+          _FilterResultsBar(
+            count: transactions.length,
+            activeFilterCount: _filters.activeCount,
+            onClear: _clearAllFilters,
+          )
+        else
+          _TransactionsTabBar(selected: _tab, onSelected: _selectTab),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
           child: FinanceMetricsBanner(
@@ -122,13 +208,116 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           ),
         ),
         Expanded(
-          child: _buildContent(
-            activeTransactions: activeTransactions,
-            transactions: transactions,
+          child: filtering
+              ? _buildFilteredContent(
+                  activeTransactions: activeTransactions,
+                  transactions: transactions,
+                  accountsById: accountsById,
+                  categoriesById: categoriesById,
+                )
+              : _buildContent(
+                  activeTransactions: activeTransactions,
+                  transactions: transactions,
+                  accountsById: accountsById,
+                  categoriesById: categoriesById,
+                ),
+        ),
+      ],
+    );
+  }
+
+  List<FinanceTransaction> _applySearchAndFilters(
+    List<FinanceTransaction> source, {
+    required Map<String, FinanceAccount> accountsById,
+    required Map<String, FinanceCategory> categoriesById,
+  }) {
+    final query = _searchQuery.trim().toLowerCase();
+    final filtered = <FinanceTransaction>[];
+
+    for (final transaction in source) {
+      if (!_filters.matches(transaction)) continue;
+      if (query.isNotEmpty) {
+        final category = categoriesById[transaction.categoryId]?.name;
+        final account = accountsById[transaction.accountId]?.name;
+        final toAccount = accountsById[transaction.toAccountId]?.name;
+        final typeLabel = switch (transaction.type) {
+          FinanceTransactionType.income => 'ingreso',
+          FinanceTransactionType.expense => 'gasto',
+          FinanceTransactionType.transfer => 'transferencia',
+        };
+        final haystack = [
+          transaction.note,
+          transaction.description,
+          transaction.tag,
+          category,
+          account,
+          toAccount,
+          typeLabel,
+        ].whereType<String>().map((value) => value.toLowerCase()).join(' ');
+        if (!haystack.contains(query)) continue;
+      }
+      filtered.add(transaction);
+    }
+
+    return List.unmodifiable(filtered);
+  }
+
+  Widget _buildFilteredContent({
+    required AsyncValue<List<FinanceTransaction>> activeTransactions,
+    required List<FinanceTransaction> transactions,
+    required Map<String, FinanceAccount> accountsById,
+    required Map<String, FinanceCategory> categoriesById,
+  }) {
+    if (activeTransactions.hasError && transactions.isEmpty) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+        children: const [
+          FinanceEmptyState(
+            icon: Icons.error_outline,
+            title: 'No se pudieron cargar los movimientos',
+            message: 'Intenta de nuevo en un momento.',
+          ),
+        ],
+      );
+    }
+
+    if (activeTransactions.isLoading && transactions.isEmpty) {
+      return const Center(
+        child: SizedBox(
+          width: 22,
+          height: 22,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      );
+    }
+
+    if (transactions.isEmpty) {
+      return ListView(
+        key: const Key('finance_filtered_results'),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+        children: const [
+          FinanceEmptyState(
+            icon: Icons.search_off,
+            title: 'Sin resultados',
+            message:
+                'No hay movimientos que coincidan con la búsqueda y los '
+                'filtros seleccionados.',
+          ),
+        ],
+      );
+    }
+
+    final groups = financeGroupByDay(transactions);
+    return ListView(
+      key: const Key('finance_filtered_results'),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+      children: [
+        for (final group in groups)
+          _DaySection(
+            group: group,
             accountsById: accountsById,
             categoriesById: categoriesById,
           ),
-        ),
       ],
     );
   }
@@ -195,43 +384,203 @@ class _PeriodHeader extends StatelessWidget {
     required this.onPrevious,
     required this.onNext,
     required this.isYear,
+    required this.filtering,
+    required this.filterCount,
+    required this.searchOpen,
+    required this.onSearch,
+    required this.onFilter,
   });
 
   final String label;
   final VoidCallback onPrevious;
   final VoidCallback onNext;
   final bool isYear;
+  final bool filtering;
+  final int filterCount;
+  final bool searchOpen;
+  final VoidCallback onSearch;
+  final VoidCallback onFilter;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+      padding: const EdgeInsets.fromLTRB(6, 4, 6, 0),
       child: Row(
         children: [
-          IconButton(
-            key: const Key('finance_period_previous'),
-            onPressed: onPrevious,
-            tooltip: isYear ? 'Año anterior' : 'Mes anterior',
-            visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.chevron_left, size: 24),
-          ),
+          if (!filtering)
+            IconButton(
+              key: const Key('finance_period_previous'),
+              onPressed: onPrevious,
+              tooltip: isYear ? 'Año anterior' : 'Mes anterior',
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.chevron_left, size: 24),
+            )
+          else
+            const SizedBox(width: 4),
           Expanded(
             child: Text(
               label,
               key: const Key('finance_period_label'),
-              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: filtering ? TextAlign.left : TextAlign.center,
               style: FinanceTextStyles.screenTitle.copyWith(
-                fontSize: 19,
+                fontSize: filtering ? 17 : 19,
                 fontWeight: FontWeight.w700,
               ),
             ),
           ),
+          if (!filtering)
+            IconButton(
+              key: const Key('finance_period_next'),
+              onPressed: onNext,
+              tooltip: isYear ? 'Año siguiente' : 'Mes siguiente',
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.chevron_right, size: 24),
+            ),
           IconButton(
-            key: const Key('finance_period_next'),
-            onPressed: onNext,
-            tooltip: isYear ? 'Año siguiente' : 'Mes siguiente',
+            key: const Key('finance_search_toggle'),
+            onPressed: onSearch,
+            tooltip: searchOpen ? 'Cerrar búsqueda' : 'Buscar movimientos',
             visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.chevron_right, size: 24),
+            icon: Icon(searchOpen ? Icons.search_off : Icons.search, size: 20),
+          ),
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              IconButton(
+                key: const Key('finance_filter_button'),
+                onPressed: onFilter,
+                tooltip: 'Filtrar movimientos',
+                visualDensity: VisualDensity.compact,
+                icon: Icon(
+                  Icons.tune,
+                  size: 20,
+                  color: filterCount > 0
+                      ? FinanceColors.fab
+                      : FinanceColors.textSecondary,
+                ),
+              ),
+              if (filterCount > 0)
+                Positioned(
+                  top: 2,
+                  right: 2,
+                  child: Container(
+                    key: const Key('finance_filter_badge'),
+                    width: 15,
+                    height: 15,
+                    alignment: Alignment.center,
+                    decoration: const BoxDecoration(
+                      color: FinanceColors.fab,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Text(
+                      '$filterCount',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 9,
+                        height: 1,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SearchField extends StatelessWidget {
+  const _SearchField({
+    required this.controller,
+    required this.onChanged,
+    required this.onClose,
+  });
+
+  final TextEditingController controller;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+      child: TextField(
+        key: const Key('finance_search_field'),
+        controller: controller,
+        autofocus: true,
+        textInputAction: TextInputAction.search,
+        onChanged: onChanged,
+        style: FinanceTextStyles.body.copyWith(fontSize: 13.5),
+        decoration: InputDecoration(
+          hintText: 'Buscar en nota o descripción',
+          prefixIcon: const Icon(Icons.search, size: 18),
+          suffixIcon: IconButton(
+            key: const Key('finance_search_clear'),
+            onPressed: onClose,
+            tooltip: 'Cerrar búsqueda',
+            icon: const Icon(Icons.close, size: 17),
+          ),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 10,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FilterResultsBar extends StatelessWidget {
+  const _FilterResultsBar({
+    required this.count,
+    required this.activeFilterCount,
+    required this.onClear,
+  });
+
+  final int count;
+  final int activeFilterCount;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('finance_filter_results_bar'),
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+      padding: const EdgeInsets.fromLTRB(10, 4, 4, 4),
+      decoration: BoxDecoration(
+        color: FinanceColors.cardSubtle,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: FinanceColors.divider, width: 0.5),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.filter_alt_outlined, size: 15),
+          const SizedBox(width: 7),
+          Expanded(
+            child: Text(
+              activeFilterCount == 0
+                  ? '$count ${count == 1 ? 'resultado' : 'resultados'}'
+                  : '$count ${count == 1 ? 'resultado' : 'resultados'} · '
+                        '$activeFilterCount filtro'
+                        '${activeFilterCount == 1 ? '' : 's'}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: FinanceTextStyles.caption.copyWith(fontSize: 11.5),
+            ),
+          ),
+          TextButton(
+            key: const Key('finance_filter_clear_all'),
+            onPressed: onClear,
+            style: TextButton.styleFrom(
+              minimumSize: const Size(0, 30),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: const Text('Limpiar'),
           ),
         ],
       ),

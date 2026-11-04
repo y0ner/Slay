@@ -82,6 +82,7 @@ void main() {
       accountId: 'cash',
       categoryId: 'temu',
       date: DateTime(2026, 7, 15, 9),
+      description: 'Mercado del barrio',
       updatedAt: updatedAt,
     ),
   ];
@@ -94,6 +95,9 @@ void main() {
         ),
         financeYearTransactionsProvider.overrideWith(
           (ref, year) => Stream.value(transactions),
+        ),
+        financeAllTransactionsProvider.overrideWith(
+          (ref) => Stream.value(transactions),
         ),
         financeVisibleAccountsProvider.overrideWith(
           (ref) => Stream.value(accounts),
@@ -209,6 +213,72 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('finance_day_detail_sheet')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('busca por nota y descripción en todos los movimientos', (
+    tester,
+  ) async {
+    await pumpScreen(tester);
+
+    await tester.tap(find.byKey(const Key('finance_search_toggle')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('finance_search_field')), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const Key('finance_search_field')),
+      'Mercado',
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('finance_filtered_results')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('finance_transaction_expense-2')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('finance_transaction_expense-1')),
+      findsNothing,
+    );
+    expect(find.text('1 resultado'), findsOneWidget);
+    expect(find.text('Resultados de búsqueda'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('filtra por cuenta y muestra el contador de filtros', (
+    tester,
+  ) async {
+    await pumpScreen(tester);
+
+    await tester.tap(find.byKey(const Key('finance_filter_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('finance_filter_sheet')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('finance_filter_account')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cash').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('finance_filter_apply')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('finance_filter_badge')), findsOneWidget);
+    expect(find.byKey(const Key('finance_filter_results_bar')), findsOneWidget);
+    expect(find.text('1 resultado · 1 filtro'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('finance_transaction_expense-2')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('finance_transaction_expense-1')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('finance_transaction_income-1')),
+      findsNothing,
+    );
     expect(tester.takeException(), isNull);
   });
 

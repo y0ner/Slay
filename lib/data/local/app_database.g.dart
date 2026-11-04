@@ -3273,6 +3273,282 @@ class FinanceTransactionsCompanion
   }
 }
 
+class $FinanceSyncSnapshotsTable extends FinanceSyncSnapshots
+    with TableInfo<$FinanceSyncSnapshotsTable, FinanceSyncSnapshotRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FinanceSyncSnapshotsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _targetTableMeta = const VerificationMeta(
+    'targetTable',
+  );
+  @override
+  late final GeneratedColumn<String> targetTable = GeneratedColumn<String>(
+    'target_table',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _entityIdMeta = const VerificationMeta(
+    'entityId',
+  );
+  @override
+  late final GeneratedColumn<String> entityId = GeneratedColumn<String>(
+    'entity_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _syncedAtMeta = const VerificationMeta(
+    'syncedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> syncedAt = GeneratedColumn<DateTime>(
+    'synced_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [targetTable, entityId, syncedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'finance_sync_snapshots';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FinanceSyncSnapshotRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('target_table')) {
+      context.handle(
+        _targetTableMeta,
+        targetTable.isAcceptableOrUnknown(
+          data['target_table']!,
+          _targetTableMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_targetTableMeta);
+    }
+    if (data.containsKey('entity_id')) {
+      context.handle(
+        _entityIdMeta,
+        entityId.isAcceptableOrUnknown(data['entity_id']!, _entityIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entityIdMeta);
+    }
+    if (data.containsKey('synced_at')) {
+      context.handle(
+        _syncedAtMeta,
+        syncedAt.isAcceptableOrUnknown(data['synced_at']!, _syncedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_syncedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {targetTable, entityId};
+  @override
+  FinanceSyncSnapshotRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FinanceSyncSnapshotRow(
+      targetTable: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}target_table'],
+      )!,
+      entityId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entity_id'],
+      )!,
+      syncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}synced_at'],
+      )!,
+    );
+  }
+
+  @override
+  $FinanceSyncSnapshotsTable createAlias(String alias) {
+    return $FinanceSyncSnapshotsTable(attachedDatabase, alias);
+  }
+}
+
+class FinanceSyncSnapshotRow extends DataClass
+    implements Insertable<FinanceSyncSnapshotRow> {
+  final String targetTable;
+  final String entityId;
+  final DateTime syncedAt;
+  const FinanceSyncSnapshotRow({
+    required this.targetTable,
+    required this.entityId,
+    required this.syncedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['target_table'] = Variable<String>(targetTable);
+    map['entity_id'] = Variable<String>(entityId);
+    map['synced_at'] = Variable<DateTime>(syncedAt);
+    return map;
+  }
+
+  FinanceSyncSnapshotsCompanion toCompanion(bool nullToAbsent) {
+    return FinanceSyncSnapshotsCompanion(
+      targetTable: Value(targetTable),
+      entityId: Value(entityId),
+      syncedAt: Value(syncedAt),
+    );
+  }
+
+  factory FinanceSyncSnapshotRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FinanceSyncSnapshotRow(
+      targetTable: serializer.fromJson<String>(json['targetTable']),
+      entityId: serializer.fromJson<String>(json['entityId']),
+      syncedAt: serializer.fromJson<DateTime>(json['syncedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'targetTable': serializer.toJson<String>(targetTable),
+      'entityId': serializer.toJson<String>(entityId),
+      'syncedAt': serializer.toJson<DateTime>(syncedAt),
+    };
+  }
+
+  FinanceSyncSnapshotRow copyWith({
+    String? targetTable,
+    String? entityId,
+    DateTime? syncedAt,
+  }) => FinanceSyncSnapshotRow(
+    targetTable: targetTable ?? this.targetTable,
+    entityId: entityId ?? this.entityId,
+    syncedAt: syncedAt ?? this.syncedAt,
+  );
+  FinanceSyncSnapshotRow copyWithCompanion(FinanceSyncSnapshotsCompanion data) {
+    return FinanceSyncSnapshotRow(
+      targetTable: data.targetTable.present
+          ? data.targetTable.value
+          : this.targetTable,
+      entityId: data.entityId.present ? data.entityId.value : this.entityId,
+      syncedAt: data.syncedAt.present ? data.syncedAt.value : this.syncedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FinanceSyncSnapshotRow(')
+          ..write('targetTable: $targetTable, ')
+          ..write('entityId: $entityId, ')
+          ..write('syncedAt: $syncedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(targetTable, entityId, syncedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FinanceSyncSnapshotRow &&
+          other.targetTable == this.targetTable &&
+          other.entityId == this.entityId &&
+          other.syncedAt == this.syncedAt);
+}
+
+class FinanceSyncSnapshotsCompanion
+    extends UpdateCompanion<FinanceSyncSnapshotRow> {
+  final Value<String> targetTable;
+  final Value<String> entityId;
+  final Value<DateTime> syncedAt;
+  final Value<int> rowid;
+  const FinanceSyncSnapshotsCompanion({
+    this.targetTable = const Value.absent(),
+    this.entityId = const Value.absent(),
+    this.syncedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FinanceSyncSnapshotsCompanion.insert({
+    required String targetTable,
+    required String entityId,
+    required DateTime syncedAt,
+    this.rowid = const Value.absent(),
+  }) : targetTable = Value(targetTable),
+       entityId = Value(entityId),
+       syncedAt = Value(syncedAt);
+  static Insertable<FinanceSyncSnapshotRow> custom({
+    Expression<String>? targetTable,
+    Expression<String>? entityId,
+    Expression<DateTime>? syncedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (targetTable != null) 'target_table': targetTable,
+      if (entityId != null) 'entity_id': entityId,
+      if (syncedAt != null) 'synced_at': syncedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FinanceSyncSnapshotsCompanion copyWith({
+    Value<String>? targetTable,
+    Value<String>? entityId,
+    Value<DateTime>? syncedAt,
+    Value<int>? rowid,
+  }) {
+    return FinanceSyncSnapshotsCompanion(
+      targetTable: targetTable ?? this.targetTable,
+      entityId: entityId ?? this.entityId,
+      syncedAt: syncedAt ?? this.syncedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (targetTable.present) {
+      map['target_table'] = Variable<String>(targetTable.value);
+    }
+    if (entityId.present) {
+      map['entity_id'] = Variable<String>(entityId.value);
+    }
+    if (syncedAt.present) {
+      map['synced_at'] = Variable<DateTime>(syncedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FinanceSyncSnapshotsCompanion(')
+          ..write('targetTable: $targetTable, ')
+          ..write('entityId: $entityId, ')
+          ..write('syncedAt: $syncedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3288,6 +3564,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $FinanceCategoriesTable(this);
   late final $FinanceTransactionsTable financeTransactions =
       $FinanceTransactionsTable(this);
+  late final $FinanceSyncSnapshotsTable financeSyncSnapshots =
+      $FinanceSyncSnapshotsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3299,6 +3577,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     financeAccounts,
     financeCategories,
     financeTransactions,
+    financeSyncSnapshots,
   ];
 }
 
@@ -5047,6 +5326,198 @@ typedef $$FinanceTransactionsTableProcessedTableManager =
       FinanceTransactionRow,
       PrefetchHooks Function()
     >;
+typedef $$FinanceSyncSnapshotsTableCreateCompanionBuilder =
+    FinanceSyncSnapshotsCompanion Function({
+      required String targetTable,
+      required String entityId,
+      required DateTime syncedAt,
+      Value<int> rowid,
+    });
+typedef $$FinanceSyncSnapshotsTableUpdateCompanionBuilder =
+    FinanceSyncSnapshotsCompanion Function({
+      Value<String> targetTable,
+      Value<String> entityId,
+      Value<DateTime> syncedAt,
+      Value<int> rowid,
+    });
+
+class $$FinanceSyncSnapshotsTableFilterComposer
+    extends Composer<_$AppDatabase, $FinanceSyncSnapshotsTable> {
+  $$FinanceSyncSnapshotsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get targetTable => $composableBuilder(
+    column: $table.targetTable,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get entityId => $composableBuilder(
+    column: $table.entityId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get syncedAt => $composableBuilder(
+    column: $table.syncedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$FinanceSyncSnapshotsTableOrderingComposer
+    extends Composer<_$AppDatabase, $FinanceSyncSnapshotsTable> {
+  $$FinanceSyncSnapshotsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get targetTable => $composableBuilder(
+    column: $table.targetTable,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get entityId => $composableBuilder(
+    column: $table.entityId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get syncedAt => $composableBuilder(
+    column: $table.syncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$FinanceSyncSnapshotsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FinanceSyncSnapshotsTable> {
+  $$FinanceSyncSnapshotsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get targetTable => $composableBuilder(
+    column: $table.targetTable,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get entityId =>
+      $composableBuilder(column: $table.entityId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get syncedAt =>
+      $composableBuilder(column: $table.syncedAt, builder: (column) => column);
+}
+
+class $$FinanceSyncSnapshotsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FinanceSyncSnapshotsTable,
+          FinanceSyncSnapshotRow,
+          $$FinanceSyncSnapshotsTableFilterComposer,
+          $$FinanceSyncSnapshotsTableOrderingComposer,
+          $$FinanceSyncSnapshotsTableAnnotationComposer,
+          $$FinanceSyncSnapshotsTableCreateCompanionBuilder,
+          $$FinanceSyncSnapshotsTableUpdateCompanionBuilder,
+          (
+            FinanceSyncSnapshotRow,
+            BaseReferences<
+              _$AppDatabase,
+              $FinanceSyncSnapshotsTable,
+              FinanceSyncSnapshotRow
+            >,
+          ),
+          FinanceSyncSnapshotRow,
+          PrefetchHooks Function()
+        > {
+  $$FinanceSyncSnapshotsTableTableManager(
+    _$AppDatabase db,
+    $FinanceSyncSnapshotsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FinanceSyncSnapshotsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FinanceSyncSnapshotsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$FinanceSyncSnapshotsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> targetTable = const Value.absent(),
+                Value<String> entityId = const Value.absent(),
+                Value<DateTime> syncedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FinanceSyncSnapshotsCompanion(
+                targetTable: targetTable,
+                entityId: entityId,
+                syncedAt: syncedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String targetTable,
+                required String entityId,
+                required DateTime syncedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => FinanceSyncSnapshotsCompanion.insert(
+                targetTable: targetTable,
+                entityId: entityId,
+                syncedAt: syncedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $FinanceSyncSnapshotsTable,
+                    FinanceSyncSnapshotRow
+                  >(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $FinanceSyncSnapshotsTable,
+                    FinanceSyncSnapshotRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$FinanceSyncSnapshotsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FinanceSyncSnapshotsTable,
+      FinanceSyncSnapshotRow,
+      $$FinanceSyncSnapshotsTableFilterComposer,
+      $$FinanceSyncSnapshotsTableOrderingComposer,
+      $$FinanceSyncSnapshotsTableAnnotationComposer,
+      $$FinanceSyncSnapshotsTableCreateCompanionBuilder,
+      $$FinanceSyncSnapshotsTableUpdateCompanionBuilder,
+      (
+        FinanceSyncSnapshotRow,
+        BaseReferences<
+          _$AppDatabase,
+          $FinanceSyncSnapshotsTable,
+          FinanceSyncSnapshotRow
+        >,
+      ),
+      FinanceSyncSnapshotRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -5063,4 +5534,6 @@ class $AppDatabaseManager {
       $$FinanceCategoriesTableTableManager(_db, _db.financeCategories);
   $$FinanceTransactionsTableTableManager get financeTransactions =>
       $$FinanceTransactionsTableTableManager(_db, _db.financeTransactions);
+  $$FinanceSyncSnapshotsTableTableManager get financeSyncSnapshots =>
+      $$FinanceSyncSnapshotsTableTableManager(_db, _db.financeSyncSnapshots);
 }

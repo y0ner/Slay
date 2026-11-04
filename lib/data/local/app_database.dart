@@ -66,6 +66,7 @@ class CachedTasks extends Table {
     FinanceAccounts,
     FinanceCategories,
     FinanceTransactions,
+    FinanceSyncSnapshots,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -76,7 +77,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(QueryExecutor executor) : super(executor);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -86,6 +87,9 @@ class AppDatabase extends _$AppDatabase {
     //
     // v2 → v3: SOLO se crean las tablas de finanzas; el cache de
     // tareas/categorías del usuario se conserva intacto.
+    //
+    // v3 → v4: se agrega `finance_sync_snapshots`; las tablas de
+    // finanzas existentes y sus datos quedan intactos.
     //
     // `m.createAll()` solo crea las tablas que NO existen; si la
     // tabla ya estaba (de un schema viejo), la deja como está. Por

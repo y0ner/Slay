@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../data/sync/finance_sync_service.dart';
 import '../theme/finance_theme.dart';
 import 'widgets/finance_bottom_bar.dart';
 
@@ -10,7 +14,7 @@ import 'widgets/finance_bottom_bar.dart';
 /// inferior de tareas y aplica `FinanceTheme` solo a este subárbol. Por
 /// eso el botón "Volver a Slay" puede regresar a `/` sin arrastrar la
 /// paleta oscura.
-class FinanceShell extends StatelessWidget {
+class FinanceShell extends ConsumerStatefulWidget {
   const FinanceShell({
     super.key,
     required this.currentLocation,
@@ -21,8 +25,25 @@ class FinanceShell extends StatelessWidget {
   final Widget child;
 
   @override
+  ConsumerState<FinanceShell> createState() => _FinanceShellState();
+}
+
+class _FinanceShellState extends ConsumerState<FinanceShell> {
+  @override
+  void initState() {
+    super.initState();
+    // Al entrar a Finanzas se intenta una sincronización en segundo plano.
+    // Si no hay Supabase configurado, el provider es null y no se toca red.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final service = ref.read(financeSyncServiceProvider);
+      if (service != null) unawaited(service.syncNow());
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final activeTab = FinanceTab.fromLocation(currentLocation);
+    final activeTab = FinanceTab.fromLocation(widget.currentLocation);
 
     return Theme(
       data: FinanceTheme.dark,
@@ -33,7 +54,7 @@ class FinanceShell extends StatelessWidget {
           child: Column(
             children: [
               const _FinanceHeader(),
-              Expanded(child: child),
+              Expanded(child: widget.child),
             ],
           ),
         ),

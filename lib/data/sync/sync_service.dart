@@ -186,7 +186,11 @@ class SyncService {
 
     http.Response res;
     final body = method == 'DELETE' ? null : jsonEncode(_stripLocalId(payload));
-    final reqUrl = method == 'DELETE'
+    // DELETE y PATCH necesitan el filtro por id: un PATCH sin filtro
+    // intentaría actualizar toda la tabla. En Finanzas los ids ya son
+    // UUID, pero el mismo camino sirve para tasks/categories.
+    final needsIdFilter = method == 'DELETE' || method == 'PATCH';
+    final reqUrl = needsIdFilter
         ? Uri.parse('$url?id=eq.${Uri.encodeComponent(payload['id'] as String)}')
         : Uri.parse(url);
     switch (method) {

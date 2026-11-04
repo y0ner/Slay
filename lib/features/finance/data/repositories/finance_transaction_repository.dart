@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
@@ -6,6 +7,8 @@ import '../../../../data/local/app_database.dart';
 import '../../domain/finance_balance.dart';
 import '../../domain/finance_transaction.dart';
 import '../../domain/money.dart';
+import '../sync/finance_sync_queue.dart';
+import '../sync/finance_sync_service.dart';
 import 'finance_exceptions.dart';
 
 /// Acceso local (Drift) a los movimientos financieros.
@@ -16,9 +19,11 @@ import 'finance_exceptions.dart';
 /// histórico de movimientos, incluso si una edición mueve el gasto de una
 /// cuenta a otra.
 class FinanceTransactionRepository {
-  FinanceTransactionRepository(this._db);
+  FinanceTransactionRepository(this._db, {FinanceSyncQueue? sync})
+    : _sync = sync;
 
   final AppDatabase _db;
+  final FinanceSyncQueue? _sync;
 
   static final Uuid _uuid = Uuid();
 
@@ -127,6 +132,11 @@ class FinanceTransactionRepository {
         'No se pudo guardar la transacción.',
       );
     }
+    await _enqueue('create', _payload(created));
+    await _enqueueAccountUpdates({
+      created.accountId,
+      if (created.toAccountId != null) created.toAccountId!,
+    });
     return created;
   }
 
@@ -199,6 +209,13 @@ class FinanceTransactionRepository {
     if (updated == null) {
       throw FinanceValidationException('No existe la transacción $id.');
     }
+    await _enqueue('update', _payload(updated));
+    await _enqueueAccountUpdates({
+      existing.accountId,
+      if (existing.toAccountId != null) existing.toAccountId!,
+      updated.accountId,
+      if (updated.toAccountId != null) updated.toAccountId!,
+    });
     return updated;
   }
 
@@ -215,17 +232,28 @@ class FinanceTransactionRepository {
         if (existing.toAccountId != null) existing.toAccountId!,
       });
     });
+    await _enqueue('delete', {'id': id});
+    await _enqueueAccountUpdates({
+      existing.accountId,
+      if (existing.toAccountId != null) existing.toAccountId!,
+    });
   }
 
   Future<void> setFavorite(String id, bool isFavorite) async {
+    final now = DateTime.now();
     await (_db.update(
       _db.financeTransactions,
     )..where((t) => t.id.equals(id))).write(
       FinanceTransactionsCompanion(
         isFavorite: Value(isFavorite),
-        updatedAt: Value(DateTime.now()),
+        updatedAt: Value(now),
       ),
     );
+    await _enqueue('update', {
+      'id': id,
+      'is_favorite': isFavorite,
+      'updated_at': now.toUtc().toIso8601String(),
+    });
   }
 
   Selectable<FinanceTransactionRow> _query({
@@ -422,6 +450,59 @@ class FinanceTransactionRepository {
     updatedAt: row.updatedAt,
   );
 
+  Map<String, dynamic> _payload(FinanceTransaction transaction) => {
+    'id': transaction.id,
+    'type': transaction.type.name,
+    'amount': transaction.amount,
+    'fee': transaction.fee,
+    'category_id': transaction.categoryId,
+    'account_id': transaction.accountId,
+    'to_account_id': transaction.toAccountId,
+    'date': transaction.date.toUtc().toIso8601String(),
+    'note': transaction.note,
+    'description': transaction.description,
+    'tag': transaction.tag,
+    'image_path': transaction.imagePath,
+    'is_favorite': transaction.isFavorite,
+    'updated_at': transaction.updatedAt.toUtc().toIso8601String(),
+  };
+
+  Future<void> _enqueue(
+    String op,
+    Map<String, dynamic> payload, {
+    String tableName = 'finance_transactions',
+  }) async {
+    final queue = _sync;
+    if (queue == null) return;
+    try {
+      await queue.enqueue(op: op, tableName: tableName, payload: payload);
+    } catch (error) {
+      debugPrint('FinanceTransactionRepository sync: $error');
+    }
+  }
+
+  /// Los saldos de las cuentas son materializados; cuando cambia un
+  /// movimiento hay que empujar también las cuentas afectadas para que
+  /// otro dispositivo no vea un saldo viejo antes del siguiente pull.
+  Future<void> _enqueueAccountUpdates(Set<String> accountIds) async {
+    final queue = _sync;
+    if (queue == null || accountIds.isEmpty) return;
+    for (final accountId in accountIds) {
+      final account = await _accountRow(accountId);
+      if (account == null) continue;
+      await _enqueue('update', {
+        'id': account.id,
+        'name': account.name,
+        'type': account.type,
+        'initial_balance': account.initialBalance,
+        'current_balance': account.currentBalance,
+        'is_hidden': account.isHidden,
+        'sort_order': account.sortOrder,
+        'updated_at': account.updatedAt.toUtc().toIso8601String(),
+      }, tableName: 'finance_accounts');
+    }
+  }
+
   static String? _cleanOptional(String? value) {
     final clean = value?.trim();
     return (clean == null || clean.isEmpty) ? null : clean;
@@ -460,5 +541,8 @@ class _ValidatedTransaction {
 
 final financeTransactionRepositoryProvider =
     Provider<FinanceTransactionRepository>((ref) {
-      return FinanceTransactionRepository(ref.watch(appDatabaseProvider));
+      return FinanceTransactionRepository(
+        ref.watch(appDatabaseProvider),
+        sync: ref.watch(financeSyncServiceProvider),
+      );
     });

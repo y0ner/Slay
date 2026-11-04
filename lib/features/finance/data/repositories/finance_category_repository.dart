@@ -1,10 +1,13 @@
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../../data/local/app_database.dart';
 import '../../domain/finance_category.dart';
 import '../finance_seed_categories.dart';
+import '../sync/finance_sync_queue.dart';
+import '../sync/finance_sync_service.dart';
 import 'finance_exceptions.dart';
 
 /// Acceso local (Drift) a las categorías de ingreso/gasto.
@@ -13,9 +16,10 @@ import 'finance_exceptions.dart';
 /// [ensureSeeded] (también la dispara [watchCategories] antes de emitir),
 /// así el módulo nunca arranca con la lista vacía.
 class FinanceCategoryRepository {
-  FinanceCategoryRepository(this._db);
+  FinanceCategoryRepository(this._db, {FinanceSyncQueue? sync}) : _sync = sync;
 
   final AppDatabase _db;
+  final FinanceSyncQueue? _sync;
 
   static final Uuid _uuid = Uuid();
   static final RegExp _hexColor = RegExp(r'^#[0-9A-Fa-f]{6}$');
@@ -121,7 +125,7 @@ class FinanceCategoryRepository {
           ),
         );
 
-    return FinanceCategory(
+    final category = FinanceCategory(
       id: id,
       name: cleanName,
       type: type,
@@ -130,6 +134,8 @@ class FinanceCategoryRepository {
       sortOrder: sortOrder,
       updatedAt: now,
     );
+    await _enqueue('create', _payload(category));
+    return category;
   }
 
   /// Reemplaza los campos editables de la categoría. El [type] no se
@@ -175,6 +181,7 @@ class FinanceCategoryRepository {
     if (updated == null) {
       throw FinanceValidationException('No existe la categoría $id.');
     }
+    await _enqueue('update', _payload(updated));
     return updated;
   }
 
@@ -194,6 +201,7 @@ class FinanceCategoryRepository {
     await (_db.delete(
       _db.financeCategories,
     )..where((t) => t.id.equals(id))).go();
+    await _enqueue('delete', {'id': id});
   }
 
   Selectable<FinanceCategoryRow> _query({FinanceCategoryType? type}) {
@@ -228,6 +236,30 @@ class FinanceCategoryRepository {
     updatedAt: row.updatedAt,
   );
 
+  Map<String, dynamic> _payload(FinanceCategory category) => {
+    'id': category.id,
+    'name': category.name,
+    'type': category.type.name,
+    'icon': category.icon,
+    'color': category.color,
+    'sort_order': category.sortOrder,
+    'updated_at': category.updatedAt.toUtc().toIso8601String(),
+  };
+
+  Future<void> _enqueue(String op, Map<String, dynamic> payload) async {
+    final queue = _sync;
+    if (queue == null) return;
+    try {
+      await queue.enqueue(
+        op: op,
+        tableName: 'finance_categories',
+        payload: payload,
+      );
+    } catch (error) {
+      debugPrint('FinanceCategoryRepository sync: $error');
+    }
+  }
+
   static String? _cleanOptional(String? value) {
     final clean = value?.trim();
     return (clean == null || clean.isEmpty) ? null : clean;
@@ -237,5 +269,8 @@ class FinanceCategoryRepository {
 final financeCategoryRepositoryProvider = Provider<FinanceCategoryRepository>((
   ref,
 ) {
-  return FinanceCategoryRepository(ref.watch(appDatabaseProvider));
+  return FinanceCategoryRepository(
+    ref.watch(appDatabaseProvider),
+    sync: ref.watch(financeSyncServiceProvider),
+  );
 });

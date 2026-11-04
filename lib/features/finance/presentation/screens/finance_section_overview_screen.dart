@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/finance_formatters.dart';
+import '../../data/sync/finance_sync_service.dart';
 import '../../domain/finance_account.dart';
 import '../../domain/finance_category.dart';
 import '../../domain/finance_transaction.dart';
@@ -527,13 +528,17 @@ IconData _accountTypeIcon(FinanceAccountType type) => switch (type) {
 
 // ── Más ──────────────────────────────────────────────────────
 
-class _MoreSection extends StatelessWidget {
+class _MoreSection extends ConsumerWidget {
   const _MoreSection({required this.categories});
 
   final AsyncValue<List<FinanceCategory>> categories;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final syncStatus =
+        ref.watch(financeSyncStatusProvider).valueOrNull ??
+        const FinanceSyncStatus.disabled();
+    final syncService = ref.watch(financeSyncServiceProvider);
     final list = categories.valueOrNull;
     final incomeCount = list
         ?.where((c) => c.type == FinanceCategoryType.income)
@@ -549,6 +554,8 @@ class _MoreSection extends StatelessWidget {
           title: 'Más',
           subtitle: 'Opciones del módulo de Finanzas',
         ),
+        const SizedBox(height: 16),
+        _SyncCard(status: syncStatus, onSync: syncService?.syncNow),
         const SizedBox(height: 16),
         _InfoCard(
           rows: [
@@ -589,6 +596,129 @@ class _MoreSection extends StatelessWidget {
 }
 
 // ── Piezas compartidas ───────────────────────────────────────
+
+class _SyncCard extends StatelessWidget {
+  const _SyncCard({required this.status, required this.onSync});
+
+  final FinanceSyncStatus status;
+  final Future<void> Function()? onSync;
+
+  @override
+  Widget build(BuildContext context) {
+    final disabled = status.phase == FinanceSyncPhase.disabled;
+    final syncing = status.phase == FinanceSyncPhase.syncing;
+
+    return Container(
+      key: const Key('finance_sync_card'),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: FinanceColors.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: FinanceColors.divider, width: 0.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                disabled
+                    ? Icons.cloud_off_outlined
+                    : (status.isOnline
+                          ? Icons.cloud_done_outlined
+                          : Icons.cloud_off_outlined),
+                size: 20,
+                color: status.phase == FinanceSyncPhase.error
+                    ? FinanceColors.expense
+                    : FinanceColors.textSecondary,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _syncTitle(status.phase),
+                      style: FinanceTextStyles.body.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(_syncDetail(status), style: FinanceTextStyles.caption),
+                  ],
+                ),
+              ),
+              if (syncing)
+                const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+            ],
+          ),
+          if (status.phase == FinanceSyncPhase.error &&
+              status.lastError != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              status.lastError!,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: FinanceTextStyles.caption.copyWith(
+                color: FinanceColors.expense,
+              ),
+            ),
+          ],
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              key: const Key('finance_sync_now'),
+              onPressed: disabled || syncing || onSync == null ? null : onSync,
+              icon: const Icon(Icons.sync, size: 16),
+              label: Text(syncing ? 'Sincronizando…' : 'Sincronizar ahora'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static String _syncTitle(FinanceSyncPhase phase) => switch (phase) {
+    FinanceSyncPhase.disabled => 'Sincronización no configurada',
+    FinanceSyncPhase.idle => 'Sincronización',
+    FinanceSyncPhase.syncing => 'Sincronizando',
+    FinanceSyncPhase.synced => 'Sincronizado',
+    FinanceSyncPhase.error => 'No se pudo sincronizar',
+  };
+
+  static String _syncDetail(FinanceSyncStatus status) {
+    if (status.phase == FinanceSyncPhase.disabled) {
+      return 'Los datos se guardan solo en este dispositivo.';
+    }
+    if (status.phase == FinanceSyncPhase.syncing) {
+      return 'Enviando y recibiendo cambios…';
+    }
+
+    final parts = <String>[];
+    if (status.pendingCount > 0) {
+      parts.add(
+        '${status.pendingCount} '
+        '${status.pendingCount == 1 ? 'operación pendiente' : 'operaciones pendientes'}',
+      );
+    }
+    if (!status.isOnline) parts.add('Sin conexión');
+    final last = status.lastSyncedAt;
+    if (last != null) {
+      final day = last.day.toString().padLeft(2, '0');
+      final month = last.month.toString().padLeft(2, '0');
+      final hour = last.hour.toString().padLeft(2, '0');
+      final minute = last.minute.toString().padLeft(2, '0');
+      parts.add('Última: $day/$month $hour:$minute');
+    }
+    if (parts.isEmpty) return 'Todos los cambios están al día.';
+    return parts.join(' · ');
+  }
+}
 
 class _PageHeading extends StatelessWidget {
   const _PageHeading({required this.title, required this.subtitle});
