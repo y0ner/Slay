@@ -32,6 +32,40 @@ final financeYearTransactionsProvider = StreamProvider.autoDispose
           .watchTransactions(from: start, toExclusive: end);
     });
 
+/// Rango semiabierto [start, endExclusive) usado por Estadísticas.
+///
+/// Se define como objeto con igualdad por valor para que el family de
+/// Riverpod reutilice el stream cuando el rango no cambió (por ejemplo,
+/// al cambiar entre Ingresos y Gastos dentro del mismo período).
+class FinanceDateRange {
+  const FinanceDateRange({required this.start, required this.endExclusive});
+
+  final DateTime start;
+  final DateTime endExclusive;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FinanceDateRange &&
+          other.start == start &&
+          other.endExclusive == endExclusive;
+
+  @override
+  int get hashCode => Object.hash(start, endExclusive);
+}
+
+/// Movimientos de un rango arbitrario. Lo consumen el selector de período
+/// de Estadísticas y el histórico de seis meses de Estadísticas totales.
+final financeRangeTransactionsProvider = StreamProvider.autoDispose
+    .family<List<FinanceTransaction>, FinanceDateRange>((ref, range) {
+      return ref
+          .watch(financeTransactionRepositoryProvider)
+          .watchTransactions(
+            from: range.start,
+            toExclusive: range.endExclusive,
+          );
+    });
+
 /// Cuentas visibles (las ocultas desde el menú de Cuentas no se muestran).
 /// Antes de emitir siembra Cash/Accounts/Card si la tabla está vacía, para
 /// que el formulario de la Capa 2 pueda guardar desde el primer arranque.

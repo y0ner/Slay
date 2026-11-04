@@ -210,7 +210,7 @@ class _AccountsHeader extends StatelessWidget {
             IconButton(
               key: const Key('accounts_stats'),
               tooltip: 'Estadísticas totales',
-              onPressed: () => context.go('/finance/stats'),
+              onPressed: () => context.push('/finance/stats/total'),
               icon: const Icon(Icons.bar_chart),
             ),
             PopupMenuButton<_AccountMenuAction>(

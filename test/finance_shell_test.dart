@@ -11,6 +11,7 @@ import 'package:slay_flutter/features/finance/presentation/finance_providers.dar
 import 'package:slay_flutter/features/finance/presentation/finance_shell.dart';
 import 'package:slay_flutter/features/finance/presentation/screens/accounts_screen.dart';
 import 'package:slay_flutter/features/finance/presentation/screens/finance_section_overview_screen.dart';
+import 'package:slay_flutter/features/finance/presentation/screens/stats_screen.dart';
 import 'package:slay_flutter/features/finance/presentation/screens/transactions_screen.dart';
 import 'package:slay_flutter/features/finance/theme/finance_theme.dart';
 import 'package:slay_flutter/features/home/home_shell.dart';
@@ -45,9 +46,7 @@ void main() {
             GoRoute(
               path: '/finance/stats',
               pageBuilder: (_, __) => const NoTransitionPage(
-                child: FinanceSectionOverviewScreen(
-                  section: FinanceSection.stats,
-                ),
+                child: StatsScreen(),
               ),
             ),
             GoRoute(
@@ -94,6 +93,9 @@ void main() {
           financeAllCategoriesProvider.overrideWith(
             (ref) => Stream.value(const <FinanceCategory>[]),
           ),
+          financeRangeTransactionsProvider.overrideWith(
+            (ref, range) => Stream.value(const <FinanceTransaction>[]),
+          ),
         ],
         child: MaterialApp.router(
           theme: TerminalTheme.light,
@@ -121,6 +123,11 @@ void main() {
       Theme.of(navContext).scaffoldBackgroundColor,
       FinanceColors.background,
     );
+
+    await tester.tap(find.text('Estad.'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byKey(const Key('stats_screen')), findsOneWidget);
 
     await tester.tap(find.text('Cuentas'));
     await tester.pump();

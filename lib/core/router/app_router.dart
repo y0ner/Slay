@@ -9,6 +9,8 @@ import '../../features/calendar/calendar_screen.dart';
 import '../../features/finance/presentation/finance_shell.dart';
 import '../../features/finance/presentation/screens/accounts_screen.dart';
 import '../../features/finance/presentation/screens/finance_section_overview_screen.dart';
+import '../../features/finance/presentation/screens/stats_screen.dart';
+import '../../features/finance/presentation/screens/total_stats_screen.dart';
 import '../../features/finance/presentation/screens/transaction_form_screen.dart';
 import '../../features/finance/presentation/screens/transactions_screen.dart';
 import '../../features/home/home_shell.dart';
@@ -134,9 +136,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/finance/stats',
             pageBuilder: (_, __) => const NoTransitionPage(
-              child: FinanceSectionOverviewScreen(
-                section: FinanceSection.stats,
-              ),
+              child: StatsScreen(),
             ),
           ),
           GoRoute(
@@ -162,6 +162,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/finance/transactions/new',
         builder: (_, __) => const TransactionFormScreen(),
+      ),
+
+      // Estadísticas totales: pantalla completa, fuera del shell, con su
+      // propio botón de retorno a Cuentas.
+      GoRoute(
+        path: '/finance/stats/total',
+        builder: (_, __) => const TotalStatsScreen(),
       ),
 
       // ── Pantallas modales (fuera del shell) ────────────
