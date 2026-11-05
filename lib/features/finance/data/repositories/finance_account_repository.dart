@@ -35,7 +35,10 @@ class FinanceAccountRepository {
     )..addColumns([count])).getSingle();
     if ((row.read(count) ?? 0) > 0) return;
 
-    final now = DateTime.now();
+    // Fecha vieja a propósito: si la cuenta ya existe en Supabase, debe
+    // ganar la versión remota. Con `DateTime.now()` un dispositivo nuevo
+    // podía sobrescribir el nombre editado en otro dispositivo.
+    final seedTimestamp = DateTime.utc(2000);
     await _db.batch((batch) {
       batch.insertAllOnConflictUpdate(_db.financeAccounts, [
         FinanceAccountsCompanion.insert(
@@ -43,21 +46,21 @@ class FinanceAccountRepository {
           name: 'Cash',
           type: FinanceAccountType.cash.name,
           sortOrder: const Value(0),
-          updatedAt: now,
+          updatedAt: seedTimestamp,
         ),
         FinanceAccountsCompanion.insert(
           id: 'c3000000-0000-4000-8000-000000000002',
           name: 'Accounts',
           type: FinanceAccountType.account.name,
           sortOrder: const Value(1),
-          updatedAt: now,
+          updatedAt: seedTimestamp,
         ),
         FinanceAccountsCompanion.insert(
           id: 'c3000000-0000-4000-8000-000000000003',
           name: 'Card',
           type: FinanceAccountType.card.name,
           sortOrder: const Value(2),
-          updatedAt: now,
+          updatedAt: seedTimestamp,
         ),
       ]);
     });

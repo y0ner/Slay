@@ -585,12 +585,35 @@ class FinanceSyncService implements FinanceSyncQueue {
     }
   }
 
+  /// PostgREST devuelve como máximo 1.000 filas por request. Sin paginar,
+  /// un usuario con más movimientos vería desaparecer del local los que
+  /// no entraron en la primera página, porque el reconciliador los
+  /// interpretaría como borrados remotos.
+  static const int _remotePageSize = 1000;
+
   Future<List<Map<String, dynamic>>> _remoteRows(
     String table,
     String userId,
   ) async {
-    final rows = await client.from(table).select().eq('user_id', userId);
-    return rows.whereType<Map<String, dynamic>>().toList(growable: false);
+    final result = <Map<String, dynamic>>[];
+    var offset = 0;
+
+    while (true) {
+      final rows = await client
+          .from(table)
+          .select()
+          .eq('user_id', userId)
+          .order('id', ascending: true)
+          .range(offset, offset + _remotePageSize - 1);
+      final page = rows.whereType<Map<String, dynamic>>().toList(
+        growable: false,
+      );
+      result.addAll(page);
+      if (page.length < _remotePageSize) break;
+      offset += _remotePageSize;
+    }
+
+    return result;
   }
 
   Future<void> _upsertRemote(

@@ -122,8 +122,18 @@ class _TransactionFilterSheetState extends State<_TransactionFilterSheet> {
   @override
   void initState() {
     super.initState();
-    _accountId = widget.filters.accountId ?? _all;
-    _categoryId = widget.filters.categoryId ?? _all;
+    final accountId = widget.filters.accountId;
+    final categoryId = widget.filters.categoryId;
+    // Un filtro puede apuntar a una cuenta/categoría que ya se ocultó o
+    // eliminó. El Dropdown no admite un `value` fuera de sus items.
+    _accountId =
+        accountId != null && widget.accounts.any((a) => a.id == accountId)
+        ? accountId
+        : _all;
+    _categoryId =
+        categoryId != null && widget.categories.any((c) => c.id == categoryId)
+        ? categoryId
+        : _all;
     _range = widget.filters.dateRange;
   }
 

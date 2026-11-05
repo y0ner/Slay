@@ -60,7 +60,9 @@ class FinanceCategoryRepository {
         final row = await countQuery.getSingle();
         if ((row.read(count) ?? 0) > 0) continue;
 
-        final now = DateTime.now();
+        // Fecha vieja a propósito: si la categoría ya existe en Supabase,
+        // debe ganar la versión remota y no el seed por defecto.
+        final seedTimestamp = DateTime.utc(2000);
         final companions = [
           for (final seed in financeSeedCategories.where((s) => s.type == type))
             FinanceCategoriesCompanion.insert(
@@ -70,7 +72,7 @@ class FinanceCategoryRepository {
               icon: Value(seed.icon),
               color: Value(seed.color),
               sortOrder: Value(seed.sortOrder),
-              updatedAt: now,
+              updatedAt: seedTimestamp,
             ),
         ];
         if (companions.isEmpty) continue;
