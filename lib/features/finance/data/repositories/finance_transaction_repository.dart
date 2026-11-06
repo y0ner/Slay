@@ -7,6 +7,7 @@ import '../../../../data/local/app_database.dart';
 import '../../domain/finance_balance.dart';
 import '../../domain/finance_transaction.dart';
 import '../../domain/money.dart';
+import '../finance_scope.dart';
 import '../sync/finance_sync_queue.dart';
 import '../sync/finance_sync_service.dart';
 import 'finance_exceptions.dart';
@@ -19,11 +20,20 @@ import 'finance_exceptions.dart';
 /// histórico de movimientos, incluso si una edición mueve el gasto de una
 /// cuenta a otra.
 class FinanceTransactionRepository {
-  FinanceTransactionRepository(this._db, {FinanceSyncQueue? sync})
-    : _sync = sync;
+  FinanceTransactionRepository(
+    this._db, {
+    FinanceSyncQueue? sync,
+    FinanceUserIdResolver? userId,
+  }) : _sync = sync,
+       _scope = FinanceLocalScope(userId);
 
   final AppDatabase _db;
   final FinanceSyncQueue? _sync;
+  final FinanceLocalScope _scope;
+
+  Future<String?> _uid() => _scope.resolve(_db);
+
+  Future<String> _writableUid() async => await _uid() ?? '';
 
   static final Uuid _uuid = Uuid();
 
@@ -33,8 +43,10 @@ class FinanceTransactionRepository {
     FinanceTransactionType? type,
     String? accountId,
     String? categoryId,
-  }) {
-    return _query(
+  }) async* {
+    final uid = await _uid();
+    yield* _query(
+      uid,
       from: from,
       toExclusive: toExclusive,
       type: type,
@@ -50,7 +62,9 @@ class FinanceTransactionRepository {
     String? accountId,
     String? categoryId,
   }) async {
+    final uid = await _uid();
     final rows = await _query(
+      uid,
       from: from,
       toExclusive: toExclusive,
       type: type,
@@ -61,9 +75,11 @@ class FinanceTransactionRepository {
   }
 
   Future<FinanceTransaction?> getById(String id) async {
-    final row = await (_db.select(
-      _db.financeTransactions,
-    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    final uid = await _uid();
+    final query = _db.select(_db.financeTransactions)
+      ..where((t) => t.id.equals(id));
+    if (uid != null) query.where((t) => t.userId.equals(uid));
+    final row = await query.getSingleOrNull();
     return row == null ? null : _toDomain(row);
   }
 
@@ -81,7 +97,9 @@ class FinanceTransactionRepository {
     String? imagePath,
     bool isFavorite = false,
   }) async {
+    final uid = await _writableUid();
     final validated = await _validate(
+      uid: uid.isEmpty ? null : uid,
       type: type,
       amount: amount,
       fee: fee,
@@ -105,6 +123,7 @@ class FinanceTransactionRepository {
           .insert(
             FinanceTransactionsCompanion.insert(
               id: id,
+              userId: Value(uid),
               type: validated.type.name,
               amount: validated.amount,
               accountId: validated.accountId,
@@ -123,7 +142,7 @@ class FinanceTransactionRepository {
       await _recalculateBalances({
         validated.accountId,
         if (validated.toAccountId != null) validated.toAccountId!,
-      });
+      }, uid.isEmpty ? null : uid);
     });
 
     final created = await getById(id);
@@ -136,7 +155,7 @@ class FinanceTransactionRepository {
     await _enqueueAccountUpdates({
       created.accountId,
       if (created.toAccountId != null) created.toAccountId!,
-    });
+    }, uid.isEmpty ? null : uid);
     return created;
   }
 
@@ -162,7 +181,9 @@ class FinanceTransactionRepository {
       throw FinanceValidationException('No existe la transacción $id.');
     }
 
+    final uid = await _writableUid();
     final validated = await _validate(
+      uid: uid.isEmpty ? null : uid,
       type: type,
       amount: amount,
       fee: fee,
@@ -202,7 +223,7 @@ class FinanceTransactionRepository {
         if (existing.toAccountId != null) existing.toAccountId!,
         validated.accountId,
         if (validated.toAccountId != null) validated.toAccountId!,
-      });
+      }, uid.isEmpty ? null : uid);
     });
 
     final updated = await getById(id);
@@ -215,7 +236,7 @@ class FinanceTransactionRepository {
       if (existing.toAccountId != null) existing.toAccountId!,
       updated.accountId,
       if (updated.toAccountId != null) updated.toAccountId!,
-    });
+    }, uid.isEmpty ? null : uid);
     return updated;
   }
 
@@ -223,27 +244,31 @@ class FinanceTransactionRepository {
     final existing = await getById(id);
     if (existing == null) return;
 
+    final uid = await _uid();
     await _db.transaction(() async {
-      await (_db.delete(
-        _db.financeTransactions,
-      )..where((t) => t.id.equals(id))).go();
+      final deleteQuery = _db.delete(_db.financeTransactions)
+        ..where((t) => t.id.equals(id));
+      if (uid != null) deleteQuery.where((t) => t.userId.equals(uid));
+      await deleteQuery.go();
       await _recalculateBalances({
         existing.accountId,
         if (existing.toAccountId != null) existing.toAccountId!,
-      });
+      }, uid);
     });
     await _enqueue('delete', {'id': id});
     await _enqueueAccountUpdates({
       existing.accountId,
       if (existing.toAccountId != null) existing.toAccountId!,
-    });
+    }, uid);
   }
 
   Future<void> setFavorite(String id, bool isFavorite) async {
+    final uid = await _uid();
     final now = DateTime.now();
-    await (_db.update(
-      _db.financeTransactions,
-    )..where((t) => t.id.equals(id))).write(
+    final updateQuery = _db.update(_db.financeTransactions)
+      ..where((t) => t.id.equals(id));
+    if (uid != null) updateQuery.where((t) => t.userId.equals(uid));
+    await updateQuery.write(
       FinanceTransactionsCompanion(
         isFavorite: Value(isFavorite),
         updatedAt: Value(now),
@@ -256,7 +281,8 @@ class FinanceTransactionRepository {
     });
   }
 
-  Selectable<FinanceTransactionRow> _query({
+  Selectable<FinanceTransactionRow> _query(
+    String? uid, {
     DateTime? from,
     DateTime? toExclusive,
     FinanceTransactionType? type,
@@ -268,6 +294,9 @@ class FinanceTransactionRepository {
         (t) => OrderingTerm.desc(t.date),
         (t) => OrderingTerm.desc(t.updatedAt),
       ]);
+    if (uid != null) {
+      query.where((t) => t.userId.equals(uid));
+    }
     if (from != null) {
       query.where((t) => t.date.isBiggerOrEqualValue(from));
     }
@@ -289,6 +318,7 @@ class FinanceTransactionRepository {
   }
 
   Future<_ValidatedTransaction> _validate({
+    required String? uid,
     required FinanceTransactionType type,
     required double amount,
     required double fee,
@@ -322,7 +352,7 @@ class FinanceTransactionRepository {
     if (cleanAccountId.isEmpty) {
       throw const FinanceValidationException('Debes seleccionar una cuenta.');
     }
-    if (await _accountRow(cleanAccountId) == null) {
+    if (await _accountRow(cleanAccountId, uid) == null) {
       throw const FinanceValidationException(
         'La cuenta seleccionada no existe.',
       );
@@ -342,7 +372,7 @@ class FinanceTransactionRepository {
           'La cuenta origen y destino deben ser diferentes.',
         );
       }
-      if (await _accountRow(cleanToAccountId) == null) {
+      if (await _accountRow(cleanToAccountId, uid) == null) {
         throw const FinanceValidationException('La cuenta destino no existe.');
       }
       if (cleanCategoryId != null) {
@@ -361,9 +391,12 @@ class FinanceTransactionRepository {
           'Debes seleccionar una categoría.',
         );
       }
-      final category = await (_db.select(
-        _db.financeCategories,
-      )..where((t) => t.id.equals(cleanCategoryId))).getSingleOrNull();
+      final categoryQuery = _db.select(_db.financeCategories)
+        ..where((t) => t.id.equals(cleanCategoryId));
+      if (uid != null) {
+        categoryQuery.where((t) => t.userId.equals(uid));
+      }
+      final category = await categoryQuery.getSingleOrNull();
       if (category == null) {
         throw const FinanceValidationException(
           'La categoría seleccionada no existe.',
@@ -394,27 +427,34 @@ class FinanceTransactionRepository {
     );
   }
 
-  Future<FinanceAccountRow?> _accountRow(String id) {
-    return (_db.select(
-      _db.financeAccounts,
-    )..where((t) => t.id.equals(id))).getSingleOrNull();
+  Future<FinanceAccountRow?> _accountRow(String id, String? uid) {
+    final query = _db.select(_db.financeAccounts)
+      ..where((t) => t.id.equals(id));
+    if (uid != null) query.where((t) => t.userId.equals(uid));
+    return query.getSingleOrNull();
   }
 
   /// Recalcula `currentBalance` desde el saldo inicial + movimientos.
   /// Se llama SIEMPRE dentro de la transacción de SQLite que mutó los
   /// movimientos, para que saldo e histórico sean atómicos.
-  Future<void> _recalculateBalances(Set<String> accountIds) async {
+  Future<void> _recalculateBalances(
+    Set<String> accountIds,
+    String? uid,
+  ) async {
     for (final accountId in accountIds) {
-      final account = await _accountRow(accountId);
+      final account = await _accountRow(accountId, uid);
       if (account == null) continue;
 
-      final rows =
-          await (_db.select(_db.financeTransactions)..where(
-                (t) =>
-                    t.accountId.equals(accountId) |
-                    t.toAccountId.equals(accountId),
-              ))
-              .get();
+      final rowsQuery = _db.select(_db.financeTransactions)
+        ..where(
+          (t) =>
+              t.accountId.equals(accountId) |
+              t.toAccountId.equals(accountId),
+        );
+      if (uid != null) {
+        rowsQuery.where((t) => t.userId.equals(uid));
+      }
+      final rows = await rowsQuery.get();
       final transactions = rows.map(_toDomain).toList(growable: false);
       final balance = computeAccountBalance(
         accountId: accountId,
@@ -422,9 +462,10 @@ class FinanceTransactionRepository {
         transactions: transactions,
       );
 
-      await (_db.update(
-        _db.financeAccounts,
-      )..where((t) => t.id.equals(accountId))).write(
+      final updateQuery = _db.update(_db.financeAccounts)
+        ..where((t) => t.id.equals(accountId));
+      if (uid != null) updateQuery.where((t) => t.userId.equals(uid));
+      await updateQuery.write(
         FinanceAccountsCompanion(
           currentBalance: Value(balance),
           updatedAt: Value(DateTime.now()),
@@ -484,11 +525,14 @@ class FinanceTransactionRepository {
   /// Los saldos de las cuentas son materializados; cuando cambia un
   /// movimiento hay que empujar también las cuentas afectadas para que
   /// otro dispositivo no vea un saldo viejo antes del siguiente pull.
-  Future<void> _enqueueAccountUpdates(Set<String> accountIds) async {
+  Future<void> _enqueueAccountUpdates(
+    Set<String> accountIds,
+    String? uid,
+  ) async {
     final queue = _sync;
     if (queue == null || accountIds.isEmpty) return;
     for (final accountId in accountIds) {
-      final account = await _accountRow(accountId);
+      final account = await _accountRow(accountId, uid);
       if (account == null) continue;
       await _enqueue('update', {
         'id': account.id,
@@ -544,5 +588,6 @@ final financeTransactionRepositoryProvider =
       return FinanceTransactionRepository(
         ref.watch(appDatabaseProvider),
         sync: ref.watch(financeSyncServiceProvider),
+        userId: financeCurrentUserId,
       );
     });

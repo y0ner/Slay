@@ -1521,6 +1521,16 @@ class $FinanceAccountsTable extends FinanceAccounts
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
   late final GeneratedColumn<String> name = GeneratedColumn<String>(
@@ -1604,6 +1614,7 @@ class $FinanceAccountsTable extends FinanceAccounts
   @override
   List<GeneratedColumn> get $columns => [
     id,
+    userId,
     name,
     type,
     initialBalance,
@@ -1628,6 +1639,12 @@ class $FinanceAccountsTable extends FinanceAccounts
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
       context.missing(_idMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
     }
     if (data.containsKey('name')) {
       context.handle(
@@ -1687,7 +1704,7 @@ class $FinanceAccountsTable extends FinanceAccounts
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {id};
+  Set<GeneratedColumn> get $primaryKey => {id, userId};
   @override
   FinanceAccountRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
@@ -1695,6 +1712,10 @@ class $FinanceAccountsTable extends FinanceAccounts
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
       )!,
       name: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -1736,6 +1757,7 @@ class $FinanceAccountsTable extends FinanceAccounts
 class FinanceAccountRow extends DataClass
     implements Insertable<FinanceAccountRow> {
   final String id;
+  final String userId;
   final String name;
   final String type;
   final double initialBalance;
@@ -1745,6 +1767,7 @@ class FinanceAccountRow extends DataClass
   final DateTime updatedAt;
   const FinanceAccountRow({
     required this.id,
+    required this.userId,
     required this.name,
     required this.type,
     required this.initialBalance,
@@ -1757,6 +1780,7 @@ class FinanceAccountRow extends DataClass
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
+    map['user_id'] = Variable<String>(userId);
     map['name'] = Variable<String>(name);
     map['type'] = Variable<String>(type);
     map['initial_balance'] = Variable<double>(initialBalance);
@@ -1770,6 +1794,7 @@ class FinanceAccountRow extends DataClass
   FinanceAccountsCompanion toCompanion(bool nullToAbsent) {
     return FinanceAccountsCompanion(
       id: Value(id),
+      userId: Value(userId),
       name: Value(name),
       type: Value(type),
       initialBalance: Value(initialBalance),
@@ -1787,6 +1812,7 @@ class FinanceAccountRow extends DataClass
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return FinanceAccountRow(
       id: serializer.fromJson<String>(json['id']),
+      userId: serializer.fromJson<String>(json['userId']),
       name: serializer.fromJson<String>(json['name']),
       type: serializer.fromJson<String>(json['type']),
       initialBalance: serializer.fromJson<double>(json['initialBalance']),
@@ -1801,6 +1827,7 @@ class FinanceAccountRow extends DataClass
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
+      'userId': serializer.toJson<String>(userId),
       'name': serializer.toJson<String>(name),
       'type': serializer.toJson<String>(type),
       'initialBalance': serializer.toJson<double>(initialBalance),
@@ -1813,6 +1840,7 @@ class FinanceAccountRow extends DataClass
 
   FinanceAccountRow copyWith({
     String? id,
+    String? userId,
     String? name,
     String? type,
     double? initialBalance,
@@ -1822,6 +1850,7 @@ class FinanceAccountRow extends DataClass
     DateTime? updatedAt,
   }) => FinanceAccountRow(
     id: id ?? this.id,
+    userId: userId ?? this.userId,
     name: name ?? this.name,
     type: type ?? this.type,
     initialBalance: initialBalance ?? this.initialBalance,
@@ -1833,6 +1862,7 @@ class FinanceAccountRow extends DataClass
   FinanceAccountRow copyWithCompanion(FinanceAccountsCompanion data) {
     return FinanceAccountRow(
       id: data.id.present ? data.id.value : this.id,
+      userId: data.userId.present ? data.userId.value : this.userId,
       name: data.name.present ? data.name.value : this.name,
       type: data.type.present ? data.type.value : this.type,
       initialBalance: data.initialBalance.present
@@ -1851,6 +1881,7 @@ class FinanceAccountRow extends DataClass
   String toString() {
     return (StringBuffer('FinanceAccountRow(')
           ..write('id: $id, ')
+          ..write('userId: $userId, ')
           ..write('name: $name, ')
           ..write('type: $type, ')
           ..write('initialBalance: $initialBalance, ')
@@ -1865,6 +1896,7 @@ class FinanceAccountRow extends DataClass
   @override
   int get hashCode => Object.hash(
     id,
+    userId,
     name,
     type,
     initialBalance,
@@ -1878,6 +1910,7 @@ class FinanceAccountRow extends DataClass
       identical(this, other) ||
       (other is FinanceAccountRow &&
           other.id == this.id &&
+          other.userId == this.userId &&
           other.name == this.name &&
           other.type == this.type &&
           other.initialBalance == this.initialBalance &&
@@ -1889,6 +1922,7 @@ class FinanceAccountRow extends DataClass
 
 class FinanceAccountsCompanion extends UpdateCompanion<FinanceAccountRow> {
   final Value<String> id;
+  final Value<String> userId;
   final Value<String> name;
   final Value<String> type;
   final Value<double> initialBalance;
@@ -1899,6 +1933,7 @@ class FinanceAccountsCompanion extends UpdateCompanion<FinanceAccountRow> {
   final Value<int> rowid;
   const FinanceAccountsCompanion({
     this.id = const Value.absent(),
+    this.userId = const Value.absent(),
     this.name = const Value.absent(),
     this.type = const Value.absent(),
     this.initialBalance = const Value.absent(),
@@ -1910,6 +1945,7 @@ class FinanceAccountsCompanion extends UpdateCompanion<FinanceAccountRow> {
   });
   FinanceAccountsCompanion.insert({
     required String id,
+    this.userId = const Value.absent(),
     required String name,
     required String type,
     this.initialBalance = const Value.absent(),
@@ -1924,6 +1960,7 @@ class FinanceAccountsCompanion extends UpdateCompanion<FinanceAccountRow> {
        updatedAt = Value(updatedAt);
   static Insertable<FinanceAccountRow> custom({
     Expression<String>? id,
+    Expression<String>? userId,
     Expression<String>? name,
     Expression<String>? type,
     Expression<double>? initialBalance,
@@ -1935,6 +1972,7 @@ class FinanceAccountsCompanion extends UpdateCompanion<FinanceAccountRow> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (userId != null) 'user_id': userId,
       if (name != null) 'name': name,
       if (type != null) 'type': type,
       if (initialBalance != null) 'initial_balance': initialBalance,
@@ -1948,6 +1986,7 @@ class FinanceAccountsCompanion extends UpdateCompanion<FinanceAccountRow> {
 
   FinanceAccountsCompanion copyWith({
     Value<String>? id,
+    Value<String>? userId,
     Value<String>? name,
     Value<String>? type,
     Value<double>? initialBalance,
@@ -1959,6 +1998,7 @@ class FinanceAccountsCompanion extends UpdateCompanion<FinanceAccountRow> {
   }) {
     return FinanceAccountsCompanion(
       id: id ?? this.id,
+      userId: userId ?? this.userId,
       name: name ?? this.name,
       type: type ?? this.type,
       initialBalance: initialBalance ?? this.initialBalance,
@@ -1975,6 +2015,9 @@ class FinanceAccountsCompanion extends UpdateCompanion<FinanceAccountRow> {
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<String>(id.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
     }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
@@ -2007,6 +2050,7 @@ class FinanceAccountsCompanion extends UpdateCompanion<FinanceAccountRow> {
   String toString() {
     return (StringBuffer('FinanceAccountsCompanion(')
           ..write('id: $id, ')
+          ..write('userId: $userId, ')
           ..write('name: $name, ')
           ..write('type: $type, ')
           ..write('initialBalance: $initialBalance, ')
@@ -2034,6 +2078,16 @@ class $FinanceCategoriesTable extends FinanceCategories
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
   );
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
@@ -2097,6 +2151,7 @@ class $FinanceCategoriesTable extends FinanceCategories
   @override
   List<GeneratedColumn> get $columns => [
     id,
+    userId,
     name,
     type,
     icon,
@@ -2120,6 +2175,12 @@ class $FinanceCategoriesTable extends FinanceCategories
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
       context.missing(_idMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
     }
     if (data.containsKey('name')) {
       context.handle(
@@ -2167,7 +2228,7 @@ class $FinanceCategoriesTable extends FinanceCategories
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {id};
+  Set<GeneratedColumn> get $primaryKey => {id, userId};
   @override
   FinanceCategoryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
@@ -2175,6 +2236,10 @@ class $FinanceCategoriesTable extends FinanceCategories
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
       )!,
       name: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -2212,6 +2277,7 @@ class $FinanceCategoriesTable extends FinanceCategories
 class FinanceCategoryRow extends DataClass
     implements Insertable<FinanceCategoryRow> {
   final String id;
+  final String userId;
   final String name;
   final String type;
   final String? icon;
@@ -2220,6 +2286,7 @@ class FinanceCategoryRow extends DataClass
   final DateTime updatedAt;
   const FinanceCategoryRow({
     required this.id,
+    required this.userId,
     required this.name,
     required this.type,
     this.icon,
@@ -2231,6 +2298,7 @@ class FinanceCategoryRow extends DataClass
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
+    map['user_id'] = Variable<String>(userId);
     map['name'] = Variable<String>(name);
     map['type'] = Variable<String>(type);
     if (!nullToAbsent || icon != null) {
@@ -2247,6 +2315,7 @@ class FinanceCategoryRow extends DataClass
   FinanceCategoriesCompanion toCompanion(bool nullToAbsent) {
     return FinanceCategoriesCompanion(
       id: Value(id),
+      userId: Value(userId),
       name: Value(name),
       type: Value(type),
       icon: icon == null && nullToAbsent ? const Value.absent() : Value(icon),
@@ -2265,6 +2334,7 @@ class FinanceCategoryRow extends DataClass
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return FinanceCategoryRow(
       id: serializer.fromJson<String>(json['id']),
+      userId: serializer.fromJson<String>(json['userId']),
       name: serializer.fromJson<String>(json['name']),
       type: serializer.fromJson<String>(json['type']),
       icon: serializer.fromJson<String?>(json['icon']),
@@ -2278,6 +2348,7 @@ class FinanceCategoryRow extends DataClass
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
+      'userId': serializer.toJson<String>(userId),
       'name': serializer.toJson<String>(name),
       'type': serializer.toJson<String>(type),
       'icon': serializer.toJson<String?>(icon),
@@ -2289,6 +2360,7 @@ class FinanceCategoryRow extends DataClass
 
   FinanceCategoryRow copyWith({
     String? id,
+    String? userId,
     String? name,
     String? type,
     Value<String?> icon = const Value.absent(),
@@ -2297,6 +2369,7 @@ class FinanceCategoryRow extends DataClass
     DateTime? updatedAt,
   }) => FinanceCategoryRow(
     id: id ?? this.id,
+    userId: userId ?? this.userId,
     name: name ?? this.name,
     type: type ?? this.type,
     icon: icon.present ? icon.value : this.icon,
@@ -2307,6 +2380,7 @@ class FinanceCategoryRow extends DataClass
   FinanceCategoryRow copyWithCompanion(FinanceCategoriesCompanion data) {
     return FinanceCategoryRow(
       id: data.id.present ? data.id.value : this.id,
+      userId: data.userId.present ? data.userId.value : this.userId,
       name: data.name.present ? data.name.value : this.name,
       type: data.type.present ? data.type.value : this.type,
       icon: data.icon.present ? data.icon.value : this.icon,
@@ -2320,6 +2394,7 @@ class FinanceCategoryRow extends DataClass
   String toString() {
     return (StringBuffer('FinanceCategoryRow(')
           ..write('id: $id, ')
+          ..write('userId: $userId, ')
           ..write('name: $name, ')
           ..write('type: $type, ')
           ..write('icon: $icon, ')
@@ -2332,12 +2407,13 @@ class FinanceCategoryRow extends DataClass
 
   @override
   int get hashCode =>
-      Object.hash(id, name, type, icon, color, sortOrder, updatedAt);
+      Object.hash(id, userId, name, type, icon, color, sortOrder, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is FinanceCategoryRow &&
           other.id == this.id &&
+          other.userId == this.userId &&
           other.name == this.name &&
           other.type == this.type &&
           other.icon == this.icon &&
@@ -2348,6 +2424,7 @@ class FinanceCategoryRow extends DataClass
 
 class FinanceCategoriesCompanion extends UpdateCompanion<FinanceCategoryRow> {
   final Value<String> id;
+  final Value<String> userId;
   final Value<String> name;
   final Value<String> type;
   final Value<String?> icon;
@@ -2357,6 +2434,7 @@ class FinanceCategoriesCompanion extends UpdateCompanion<FinanceCategoryRow> {
   final Value<int> rowid;
   const FinanceCategoriesCompanion({
     this.id = const Value.absent(),
+    this.userId = const Value.absent(),
     this.name = const Value.absent(),
     this.type = const Value.absent(),
     this.icon = const Value.absent(),
@@ -2367,6 +2445,7 @@ class FinanceCategoriesCompanion extends UpdateCompanion<FinanceCategoryRow> {
   });
   FinanceCategoriesCompanion.insert({
     required String id,
+    this.userId = const Value.absent(),
     required String name,
     required String type,
     this.icon = const Value.absent(),
@@ -2380,6 +2459,7 @@ class FinanceCategoriesCompanion extends UpdateCompanion<FinanceCategoryRow> {
        updatedAt = Value(updatedAt);
   static Insertable<FinanceCategoryRow> custom({
     Expression<String>? id,
+    Expression<String>? userId,
     Expression<String>? name,
     Expression<String>? type,
     Expression<String>? icon,
@@ -2390,6 +2470,7 @@ class FinanceCategoriesCompanion extends UpdateCompanion<FinanceCategoryRow> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (userId != null) 'user_id': userId,
       if (name != null) 'name': name,
       if (type != null) 'type': type,
       if (icon != null) 'icon': icon,
@@ -2402,6 +2483,7 @@ class FinanceCategoriesCompanion extends UpdateCompanion<FinanceCategoryRow> {
 
   FinanceCategoriesCompanion copyWith({
     Value<String>? id,
+    Value<String>? userId,
     Value<String>? name,
     Value<String>? type,
     Value<String?>? icon,
@@ -2412,6 +2494,7 @@ class FinanceCategoriesCompanion extends UpdateCompanion<FinanceCategoryRow> {
   }) {
     return FinanceCategoriesCompanion(
       id: id ?? this.id,
+      userId: userId ?? this.userId,
       name: name ?? this.name,
       type: type ?? this.type,
       icon: icon ?? this.icon,
@@ -2427,6 +2510,9 @@ class FinanceCategoriesCompanion extends UpdateCompanion<FinanceCategoryRow> {
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<String>(id.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
     }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
@@ -2456,6 +2542,7 @@ class FinanceCategoriesCompanion extends UpdateCompanion<FinanceCategoryRow> {
   String toString() {
     return (StringBuffer('FinanceCategoriesCompanion(')
           ..write('id: $id, ')
+          ..write('userId: $userId, ')
           ..write('name: $name, ')
           ..write('type: $type, ')
           ..write('icon: $icon, ')
@@ -2482,6 +2569,16 @@ class $FinanceTransactionsTable extends FinanceTransactions
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
   );
   static const VerificationMeta _typeMeta = const VerificationMeta('type');
   @override
@@ -2622,6 +2719,7 @@ class $FinanceTransactionsTable extends FinanceTransactions
   @override
   List<GeneratedColumn> get $columns => [
     id,
+    userId,
     type,
     amount,
     fee,
@@ -2652,6 +2750,12 @@ class $FinanceTransactionsTable extends FinanceTransactions
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
       context.missing(_idMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
     }
     if (data.containsKey('type')) {
       context.handle(
@@ -2751,7 +2855,7 @@ class $FinanceTransactionsTable extends FinanceTransactions
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {id};
+  Set<GeneratedColumn> get $primaryKey => {id, userId};
   @override
   FinanceTransactionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
@@ -2759,6 +2863,10 @@ class $FinanceTransactionsTable extends FinanceTransactions
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
       )!,
       type: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -2824,6 +2932,7 @@ class $FinanceTransactionsTable extends FinanceTransactions
 class FinanceTransactionRow extends DataClass
     implements Insertable<FinanceTransactionRow> {
   final String id;
+  final String userId;
   final String type;
   final double amount;
   final double fee;
@@ -2839,6 +2948,7 @@ class FinanceTransactionRow extends DataClass
   final DateTime updatedAt;
   const FinanceTransactionRow({
     required this.id,
+    required this.userId,
     required this.type,
     required this.amount,
     required this.fee,
@@ -2857,6 +2967,7 @@ class FinanceTransactionRow extends DataClass
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
+    map['user_id'] = Variable<String>(userId);
     map['type'] = Variable<String>(type);
     map['amount'] = Variable<double>(amount);
     map['fee'] = Variable<double>(fee);
@@ -2888,6 +2999,7 @@ class FinanceTransactionRow extends DataClass
   FinanceTransactionsCompanion toCompanion(bool nullToAbsent) {
     return FinanceTransactionsCompanion(
       id: Value(id),
+      userId: Value(userId),
       type: Value(type),
       amount: Value(amount),
       fee: Value(fee),
@@ -2919,6 +3031,7 @@ class FinanceTransactionRow extends DataClass
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return FinanceTransactionRow(
       id: serializer.fromJson<String>(json['id']),
+      userId: serializer.fromJson<String>(json['userId']),
       type: serializer.fromJson<String>(json['type']),
       amount: serializer.fromJson<double>(json['amount']),
       fee: serializer.fromJson<double>(json['fee']),
@@ -2939,6 +3052,7 @@ class FinanceTransactionRow extends DataClass
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
+      'userId': serializer.toJson<String>(userId),
       'type': serializer.toJson<String>(type),
       'amount': serializer.toJson<double>(amount),
       'fee': serializer.toJson<double>(fee),
@@ -2957,6 +3071,7 @@ class FinanceTransactionRow extends DataClass
 
   FinanceTransactionRow copyWith({
     String? id,
+    String? userId,
     String? type,
     double? amount,
     double? fee,
@@ -2972,6 +3087,7 @@ class FinanceTransactionRow extends DataClass
     DateTime? updatedAt,
   }) => FinanceTransactionRow(
     id: id ?? this.id,
+    userId: userId ?? this.userId,
     type: type ?? this.type,
     amount: amount ?? this.amount,
     fee: fee ?? this.fee,
@@ -2989,6 +3105,7 @@ class FinanceTransactionRow extends DataClass
   FinanceTransactionRow copyWithCompanion(FinanceTransactionsCompanion data) {
     return FinanceTransactionRow(
       id: data.id.present ? data.id.value : this.id,
+      userId: data.userId.present ? data.userId.value : this.userId,
       type: data.type.present ? data.type.value : this.type,
       amount: data.amount.present ? data.amount.value : this.amount,
       fee: data.fee.present ? data.fee.value : this.fee,
@@ -3017,6 +3134,7 @@ class FinanceTransactionRow extends DataClass
   String toString() {
     return (StringBuffer('FinanceTransactionRow(')
           ..write('id: $id, ')
+          ..write('userId: $userId, ')
           ..write('type: $type, ')
           ..write('amount: $amount, ')
           ..write('fee: $fee, ')
@@ -3037,6 +3155,7 @@ class FinanceTransactionRow extends DataClass
   @override
   int get hashCode => Object.hash(
     id,
+    userId,
     type,
     amount,
     fee,
@@ -3056,6 +3175,7 @@ class FinanceTransactionRow extends DataClass
       identical(this, other) ||
       (other is FinanceTransactionRow &&
           other.id == this.id &&
+          other.userId == this.userId &&
           other.type == this.type &&
           other.amount == this.amount &&
           other.fee == this.fee &&
@@ -3074,6 +3194,7 @@ class FinanceTransactionRow extends DataClass
 class FinanceTransactionsCompanion
     extends UpdateCompanion<FinanceTransactionRow> {
   final Value<String> id;
+  final Value<String> userId;
   final Value<String> type;
   final Value<double> amount;
   final Value<double> fee;
@@ -3090,6 +3211,7 @@ class FinanceTransactionsCompanion
   final Value<int> rowid;
   const FinanceTransactionsCompanion({
     this.id = const Value.absent(),
+    this.userId = const Value.absent(),
     this.type = const Value.absent(),
     this.amount = const Value.absent(),
     this.fee = const Value.absent(),
@@ -3107,6 +3229,7 @@ class FinanceTransactionsCompanion
   });
   FinanceTransactionsCompanion.insert({
     required String id,
+    this.userId = const Value.absent(),
     required String type,
     required double amount,
     this.fee = const Value.absent(),
@@ -3129,6 +3252,7 @@ class FinanceTransactionsCompanion
        updatedAt = Value(updatedAt);
   static Insertable<FinanceTransactionRow> custom({
     Expression<String>? id,
+    Expression<String>? userId,
     Expression<String>? type,
     Expression<double>? amount,
     Expression<double>? fee,
@@ -3146,6 +3270,7 @@ class FinanceTransactionsCompanion
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (userId != null) 'user_id': userId,
       if (type != null) 'type': type,
       if (amount != null) 'amount': amount,
       if (fee != null) 'fee': fee,
@@ -3165,6 +3290,7 @@ class FinanceTransactionsCompanion
 
   FinanceTransactionsCompanion copyWith({
     Value<String>? id,
+    Value<String>? userId,
     Value<String>? type,
     Value<double>? amount,
     Value<double>? fee,
@@ -3182,6 +3308,7 @@ class FinanceTransactionsCompanion
   }) {
     return FinanceTransactionsCompanion(
       id: id ?? this.id,
+      userId: userId ?? this.userId,
       type: type ?? this.type,
       amount: amount ?? this.amount,
       fee: fee ?? this.fee,
@@ -3204,6 +3331,9 @@ class FinanceTransactionsCompanion
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<String>(id.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
     }
     if (type.present) {
       map['type'] = Variable<String>(type.value);
@@ -3254,6 +3384,7 @@ class FinanceTransactionsCompanion
   String toString() {
     return (StringBuffer('FinanceTransactionsCompanion(')
           ..write('id: $id, ')
+          ..write('userId: $userId, ')
           ..write('type: $type, ')
           ..write('amount: $amount, ')
           ..write('fee: $fee, ')
@@ -3290,6 +3421,16 @@ class $FinanceSyncSnapshotsTable extends FinanceSyncSnapshots
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _entityIdMeta = const VerificationMeta(
     'entityId',
   );
@@ -3313,7 +3454,12 @@ class $FinanceSyncSnapshotsTable extends FinanceSyncSnapshots
     requiredDuringInsert: true,
   );
   @override
-  List<GeneratedColumn> get $columns => [targetTable, entityId, syncedAt];
+  List<GeneratedColumn> get $columns => [
+    targetTable,
+    userId,
+    entityId,
+    syncedAt,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -3337,6 +3483,12 @@ class $FinanceSyncSnapshotsTable extends FinanceSyncSnapshots
     } else if (isInserting) {
       context.missing(_targetTableMeta);
     }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    }
     if (data.containsKey('entity_id')) {
       context.handle(
         _entityIdMeta,
@@ -3357,7 +3509,7 @@ class $FinanceSyncSnapshotsTable extends FinanceSyncSnapshots
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {targetTable, entityId};
+  Set<GeneratedColumn> get $primaryKey => {userId, targetTable, entityId};
   @override
   FinanceSyncSnapshotRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
@@ -3365,6 +3517,10 @@ class $FinanceSyncSnapshotsTable extends FinanceSyncSnapshots
       targetTable: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}target_table'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
       )!,
       entityId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -3386,10 +3542,12 @@ class $FinanceSyncSnapshotsTable extends FinanceSyncSnapshots
 class FinanceSyncSnapshotRow extends DataClass
     implements Insertable<FinanceSyncSnapshotRow> {
   final String targetTable;
+  final String userId;
   final String entityId;
   final DateTime syncedAt;
   const FinanceSyncSnapshotRow({
     required this.targetTable,
+    required this.userId,
     required this.entityId,
     required this.syncedAt,
   });
@@ -3397,6 +3555,7 @@ class FinanceSyncSnapshotRow extends DataClass
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['target_table'] = Variable<String>(targetTable);
+    map['user_id'] = Variable<String>(userId);
     map['entity_id'] = Variable<String>(entityId);
     map['synced_at'] = Variable<DateTime>(syncedAt);
     return map;
@@ -3405,6 +3564,7 @@ class FinanceSyncSnapshotRow extends DataClass
   FinanceSyncSnapshotsCompanion toCompanion(bool nullToAbsent) {
     return FinanceSyncSnapshotsCompanion(
       targetTable: Value(targetTable),
+      userId: Value(userId),
       entityId: Value(entityId),
       syncedAt: Value(syncedAt),
     );
@@ -3417,6 +3577,7 @@ class FinanceSyncSnapshotRow extends DataClass
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return FinanceSyncSnapshotRow(
       targetTable: serializer.fromJson<String>(json['targetTable']),
+      userId: serializer.fromJson<String>(json['userId']),
       entityId: serializer.fromJson<String>(json['entityId']),
       syncedAt: serializer.fromJson<DateTime>(json['syncedAt']),
     );
@@ -3426,6 +3587,7 @@ class FinanceSyncSnapshotRow extends DataClass
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'targetTable': serializer.toJson<String>(targetTable),
+      'userId': serializer.toJson<String>(userId),
       'entityId': serializer.toJson<String>(entityId),
       'syncedAt': serializer.toJson<DateTime>(syncedAt),
     };
@@ -3433,10 +3595,12 @@ class FinanceSyncSnapshotRow extends DataClass
 
   FinanceSyncSnapshotRow copyWith({
     String? targetTable,
+    String? userId,
     String? entityId,
     DateTime? syncedAt,
   }) => FinanceSyncSnapshotRow(
     targetTable: targetTable ?? this.targetTable,
+    userId: userId ?? this.userId,
     entityId: entityId ?? this.entityId,
     syncedAt: syncedAt ?? this.syncedAt,
   );
@@ -3445,6 +3609,7 @@ class FinanceSyncSnapshotRow extends DataClass
       targetTable: data.targetTable.present
           ? data.targetTable.value
           : this.targetTable,
+      userId: data.userId.present ? data.userId.value : this.userId,
       entityId: data.entityId.present ? data.entityId.value : this.entityId,
       syncedAt: data.syncedAt.present ? data.syncedAt.value : this.syncedAt,
     );
@@ -3454,6 +3619,7 @@ class FinanceSyncSnapshotRow extends DataClass
   String toString() {
     return (StringBuffer('FinanceSyncSnapshotRow(')
           ..write('targetTable: $targetTable, ')
+          ..write('userId: $userId, ')
           ..write('entityId: $entityId, ')
           ..write('syncedAt: $syncedAt')
           ..write(')'))
@@ -3461,12 +3627,13 @@ class FinanceSyncSnapshotRow extends DataClass
   }
 
   @override
-  int get hashCode => Object.hash(targetTable, entityId, syncedAt);
+  int get hashCode => Object.hash(targetTable, userId, entityId, syncedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is FinanceSyncSnapshotRow &&
           other.targetTable == this.targetTable &&
+          other.userId == this.userId &&
           other.entityId == this.entityId &&
           other.syncedAt == this.syncedAt);
 }
@@ -3474,17 +3641,20 @@ class FinanceSyncSnapshotRow extends DataClass
 class FinanceSyncSnapshotsCompanion
     extends UpdateCompanion<FinanceSyncSnapshotRow> {
   final Value<String> targetTable;
+  final Value<String> userId;
   final Value<String> entityId;
   final Value<DateTime> syncedAt;
   final Value<int> rowid;
   const FinanceSyncSnapshotsCompanion({
     this.targetTable = const Value.absent(),
+    this.userId = const Value.absent(),
     this.entityId = const Value.absent(),
     this.syncedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   FinanceSyncSnapshotsCompanion.insert({
     required String targetTable,
+    this.userId = const Value.absent(),
     required String entityId,
     required DateTime syncedAt,
     this.rowid = const Value.absent(),
@@ -3493,12 +3663,14 @@ class FinanceSyncSnapshotsCompanion
        syncedAt = Value(syncedAt);
   static Insertable<FinanceSyncSnapshotRow> custom({
     Expression<String>? targetTable,
+    Expression<String>? userId,
     Expression<String>? entityId,
     Expression<DateTime>? syncedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (targetTable != null) 'target_table': targetTable,
+      if (userId != null) 'user_id': userId,
       if (entityId != null) 'entity_id': entityId,
       if (syncedAt != null) 'synced_at': syncedAt,
       if (rowid != null) 'rowid': rowid,
@@ -3507,12 +3679,14 @@ class FinanceSyncSnapshotsCompanion
 
   FinanceSyncSnapshotsCompanion copyWith({
     Value<String>? targetTable,
+    Value<String>? userId,
     Value<String>? entityId,
     Value<DateTime>? syncedAt,
     Value<int>? rowid,
   }) {
     return FinanceSyncSnapshotsCompanion(
       targetTable: targetTable ?? this.targetTable,
+      userId: userId ?? this.userId,
       entityId: entityId ?? this.entityId,
       syncedAt: syncedAt ?? this.syncedAt,
       rowid: rowid ?? this.rowid,
@@ -3524,6 +3698,9 @@ class FinanceSyncSnapshotsCompanion
     final map = <String, Expression>{};
     if (targetTable.present) {
       map['target_table'] = Variable<String>(targetTable.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
     }
     if (entityId.present) {
       map['entity_id'] = Variable<String>(entityId.value);
@@ -3541,6 +3718,7 @@ class FinanceSyncSnapshotsCompanion
   String toString() {
     return (StringBuffer('FinanceSyncSnapshotsCompanion(')
           ..write('targetTable: $targetTable, ')
+          ..write('userId: $userId, ')
           ..write('entityId: $entityId, ')
           ..write('syncedAt: $syncedAt, ')
           ..write('rowid: $rowid')
@@ -4385,6 +4563,7 @@ typedef $$CachedTasksTableProcessedTableManager =
 typedef $$FinanceAccountsTableCreateCompanionBuilder =
     FinanceAccountsCompanion Function({
       required String id,
+      Value<String> userId,
       required String name,
       required String type,
       Value<double> initialBalance,
@@ -4397,6 +4576,7 @@ typedef $$FinanceAccountsTableCreateCompanionBuilder =
 typedef $$FinanceAccountsTableUpdateCompanionBuilder =
     FinanceAccountsCompanion Function({
       Value<String> id,
+      Value<String> userId,
       Value<String> name,
       Value<String> type,
       Value<double> initialBalance,
@@ -4418,6 +4598,11 @@ class $$FinanceAccountsTableFilterComposer
   });
   ColumnFilters<String> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4471,6 +4656,11 @@ class $$FinanceAccountsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get name => $composableBuilder(
     column: $table.name,
     builder: (column) => ColumnOrderings(column),
@@ -4518,6 +4708,9 @@ class $$FinanceAccountsTableAnnotationComposer
   });
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
 
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
@@ -4583,6 +4776,7 @@ class $$FinanceAccountsTableTableManager
           updateCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
+                Value<String> userId = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String> type = const Value.absent(),
                 Value<double> initialBalance = const Value.absent(),
@@ -4593,6 +4787,7 @@ class $$FinanceAccountsTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => FinanceAccountsCompanion(
                 id: id,
+                userId: userId,
                 name: name,
                 type: type,
                 initialBalance: initialBalance,
@@ -4605,6 +4800,7 @@ class $$FinanceAccountsTableTableManager
           createCompanionCallback:
               ({
                 required String id,
+                Value<String> userId = const Value.absent(),
                 required String name,
                 required String type,
                 Value<double> initialBalance = const Value.absent(),
@@ -4615,6 +4811,7 @@ class $$FinanceAccountsTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => FinanceAccountsCompanion.insert(
                 id: id,
+                userId: userId,
                 name: name,
                 type: type,
                 initialBalance: initialBalance,
@@ -4661,6 +4858,7 @@ typedef $$FinanceAccountsTableProcessedTableManager =
 typedef $$FinanceCategoriesTableCreateCompanionBuilder =
     FinanceCategoriesCompanion Function({
       required String id,
+      Value<String> userId,
       required String name,
       required String type,
       Value<String?> icon,
@@ -4672,6 +4870,7 @@ typedef $$FinanceCategoriesTableCreateCompanionBuilder =
 typedef $$FinanceCategoriesTableUpdateCompanionBuilder =
     FinanceCategoriesCompanion Function({
       Value<String> id,
+      Value<String> userId,
       Value<String> name,
       Value<String> type,
       Value<String?> icon,
@@ -4692,6 +4891,11 @@ class $$FinanceCategoriesTableFilterComposer
   });
   ColumnFilters<String> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4740,6 +4944,11 @@ class $$FinanceCategoriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get name => $composableBuilder(
     column: $table.name,
     builder: (column) => ColumnOrderings(column),
@@ -4782,6 +4991,9 @@ class $$FinanceCategoriesTableAnnotationComposer
   });
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
 
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
@@ -4843,6 +5055,7 @@ class $$FinanceCategoriesTableTableManager
           updateCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
+                Value<String> userId = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String> type = const Value.absent(),
                 Value<String?> icon = const Value.absent(),
@@ -4852,6 +5065,7 @@ class $$FinanceCategoriesTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => FinanceCategoriesCompanion(
                 id: id,
+                userId: userId,
                 name: name,
                 type: type,
                 icon: icon,
@@ -4863,6 +5077,7 @@ class $$FinanceCategoriesTableTableManager
           createCompanionCallback:
               ({
                 required String id,
+                Value<String> userId = const Value.absent(),
                 required String name,
                 required String type,
                 Value<String?> icon = const Value.absent(),
@@ -4872,6 +5087,7 @@ class $$FinanceCategoriesTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => FinanceCategoriesCompanion.insert(
                 id: id,
+                userId: userId,
                 name: name,
                 type: type,
                 icon: icon,
@@ -4923,6 +5139,7 @@ typedef $$FinanceCategoriesTableProcessedTableManager =
 typedef $$FinanceTransactionsTableCreateCompanionBuilder =
     FinanceTransactionsCompanion Function({
       required String id,
+      Value<String> userId,
       required String type,
       required double amount,
       Value<double> fee,
@@ -4941,6 +5158,7 @@ typedef $$FinanceTransactionsTableCreateCompanionBuilder =
 typedef $$FinanceTransactionsTableUpdateCompanionBuilder =
     FinanceTransactionsCompanion Function({
       Value<String> id,
+      Value<String> userId,
       Value<String> type,
       Value<double> amount,
       Value<double> fee,
@@ -4968,6 +5186,11 @@ class $$FinanceTransactionsTableFilterComposer
   });
   ColumnFilters<String> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5051,6 +5274,11 @@ class $$FinanceTransactionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get type => $composableBuilder(
     column: $table.type,
     builder: (column) => ColumnOrderings(column),
@@ -5128,6 +5356,9 @@ class $$FinanceTransactionsTableAnnotationComposer
   });
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
 
   GeneratedColumn<String> get type =>
       $composableBuilder(column: $table.type, builder: (column) => column);
@@ -5221,6 +5452,7 @@ class $$FinanceTransactionsTableTableManager
           updateCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
+                Value<String> userId = const Value.absent(),
                 Value<String> type = const Value.absent(),
                 Value<double> amount = const Value.absent(),
                 Value<double> fee = const Value.absent(),
@@ -5237,6 +5469,7 @@ class $$FinanceTransactionsTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => FinanceTransactionsCompanion(
                 id: id,
+                userId: userId,
                 type: type,
                 amount: amount,
                 fee: fee,
@@ -5255,6 +5488,7 @@ class $$FinanceTransactionsTableTableManager
           createCompanionCallback:
               ({
                 required String id,
+                Value<String> userId = const Value.absent(),
                 required String type,
                 required double amount,
                 Value<double> fee = const Value.absent(),
@@ -5271,6 +5505,7 @@ class $$FinanceTransactionsTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => FinanceTransactionsCompanion.insert(
                 id: id,
+                userId: userId,
                 type: type,
                 amount: amount,
                 fee: fee,
@@ -5329,6 +5564,7 @@ typedef $$FinanceTransactionsTableProcessedTableManager =
 typedef $$FinanceSyncSnapshotsTableCreateCompanionBuilder =
     FinanceSyncSnapshotsCompanion Function({
       required String targetTable,
+      Value<String> userId,
       required String entityId,
       required DateTime syncedAt,
       Value<int> rowid,
@@ -5336,6 +5572,7 @@ typedef $$FinanceSyncSnapshotsTableCreateCompanionBuilder =
 typedef $$FinanceSyncSnapshotsTableUpdateCompanionBuilder =
     FinanceSyncSnapshotsCompanion Function({
       Value<String> targetTable,
+      Value<String> userId,
       Value<String> entityId,
       Value<DateTime> syncedAt,
       Value<int> rowid,
@@ -5352,6 +5589,11 @@ class $$FinanceSyncSnapshotsTableFilterComposer
   });
   ColumnFilters<String> get targetTable => $composableBuilder(
     column: $table.targetTable,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5380,6 +5622,11 @@ class $$FinanceSyncSnapshotsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get entityId => $composableBuilder(
     column: $table.entityId,
     builder: (column) => ColumnOrderings(column),
@@ -5404,6 +5651,9 @@ class $$FinanceSyncSnapshotsTableAnnotationComposer
     column: $table.targetTable,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
 
   GeneratedColumn<String> get entityId =>
       $composableBuilder(column: $table.entityId, builder: (column) => column);
@@ -5456,11 +5706,13 @@ class $$FinanceSyncSnapshotsTableTableManager
           updateCompanionCallback:
               ({
                 Value<String> targetTable = const Value.absent(),
+                Value<String> userId = const Value.absent(),
                 Value<String> entityId = const Value.absent(),
                 Value<DateTime> syncedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => FinanceSyncSnapshotsCompanion(
                 targetTable: targetTable,
+                userId: userId,
                 entityId: entityId,
                 syncedAt: syncedAt,
                 rowid: rowid,
@@ -5468,11 +5720,13 @@ class $$FinanceSyncSnapshotsTableTableManager
           createCompanionCallback:
               ({
                 required String targetTable,
+                Value<String> userId = const Value.absent(),
                 required String entityId,
                 required DateTime syncedAt,
                 Value<int> rowid = const Value.absent(),
               }) => FinanceSyncSnapshotsCompanion.insert(
                 targetTable: targetTable,
+                userId: userId,
                 entityId: entityId,
                 syncedAt: syncedAt,
                 rowid: rowid,

@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../../data/local/app_database.dart';
 import '../../domain/finance_category.dart';
+import '../finance_scope.dart';
 import '../finance_seed_categories.dart';
 import '../sync/finance_sync_queue.dart';
 import '../sync/finance_sync_service.dart';
@@ -16,10 +17,20 @@ import 'finance_exceptions.dart';
 /// [ensureSeeded] (también la dispara [watchCategories] antes de emitir),
 /// así el módulo nunca arranca con la lista vacía.
 class FinanceCategoryRepository {
-  FinanceCategoryRepository(this._db, {FinanceSyncQueue? sync}) : _sync = sync;
+  FinanceCategoryRepository(
+    this._db, {
+    FinanceSyncQueue? sync,
+    FinanceUserIdResolver? userId,
+  }) : _sync = sync,
+       _scope = FinanceLocalScope(userId);
 
   final AppDatabase _db;
   final FinanceSyncQueue? _sync;
+  final FinanceLocalScope _scope;
+
+  Future<String?> _uid() => _scope.resolve(_db);
+
+  Future<String> _writableUid() async => await _uid() ?? '';
 
   static final Uuid _uuid = Uuid();
   static final RegExp _hexColor = RegExp(r'^#[0-9A-Fa-f]{6}$');
@@ -27,8 +38,10 @@ class FinanceCategoryRepository {
   Stream<List<FinanceCategory>> watchCategories({
     FinanceCategoryType? type,
   }) async* {
+    final uid = await _uid();
     await ensureSeeded();
     yield* _query(
+      uid,
       type: type,
     ).watch().map((rows) => rows.map(_toDomain).toList(growable: false));
   }
@@ -36,27 +49,35 @@ class FinanceCategoryRepository {
   Future<List<FinanceCategory>> getCategories({
     FinanceCategoryType? type,
   }) async {
+    final uid = await _uid();
     await ensureSeeded();
-    final rows = await _query(type: type).get();
+    final rows = await _query(uid, type: type).get();
     return rows.map(_toDomain).toList(growable: false);
   }
 
   Future<FinanceCategory?> getById(String id) async {
-    final row = await (_db.select(
-      _db.financeCategories,
-    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    final uid = await _uid();
+    final query = _db.select(_db.financeCategories)
+      ..where((t) => t.id.equals(id));
+    if (uid != null) query.where((t) => t.userId.equals(uid));
+    final row = await query.getSingleOrNull();
     return row == null ? null : _toDomain(row);
   }
 
   /// Inserta las categorías por defecto de los screenshots si el tipo
   /// correspondiente todavía no tiene ninguna fila.
   Future<void> ensureSeeded() async {
+    final uid = await _uid();
+
     await _db.transaction(() async {
       for (final type in FinanceCategoryType.values) {
         final count = _db.financeCategories.id.count();
         final countQuery = _db.selectOnly(_db.financeCategories)
           ..addColumns([count])
           ..where(_db.financeCategories.type.equals(type.name));
+        if (uid != null) {
+          countQuery.where(_db.financeCategories.userId.equals(uid));
+        }
         final row = await countQuery.getSingle();
         if ((row.read(count) ?? 0) > 0) continue;
 
@@ -67,6 +88,7 @@ class FinanceCategoryRepository {
           for (final seed in financeSeedCategories.where((s) => s.type == type))
             FinanceCategoriesCompanion.insert(
               id: seed.id,
+              userId: Value(uid ?? ''),
               name: seed.name,
               type: seed.type.name,
               icon: Value(seed.icon),
@@ -99,7 +121,8 @@ class FinanceCategoryRepository {
       );
     }
 
-    final sortOrder = await _nextSortOrder(type);
+    final uid = await _writableUid();
+    final sortOrder = await _nextSortOrder(type, uid.isEmpty ? null : uid);
     final cleanColor =
         _cleanOptional(color) ??
         financeCategoryPalette[sortOrder % financeCategoryPalette.length];
@@ -118,6 +141,7 @@ class FinanceCategoryRepository {
         .insert(
           FinanceCategoriesCompanion.insert(
             id: id,
+            userId: Value(uid),
             name: cleanName,
             type: type.name,
             icon: Value(cleanIcon),
@@ -153,6 +177,7 @@ class FinanceCategoryRepository {
     if (existing == null) {
       throw FinanceValidationException('No existe la categoría $id.');
     }
+    final uid = await _uid();
 
     final cleanName = name.trim();
     if (cleanName.isEmpty) {
@@ -168,9 +193,10 @@ class FinanceCategoryRepository {
       );
     }
 
-    await (_db.update(
-      _db.financeCategories,
-    )..where((t) => t.id.equals(id))).write(
+    final updateQuery = _db.update(_db.financeCategories)
+      ..where((t) => t.id.equals(id));
+    if (uid != null) updateQuery.where((t) => t.userId.equals(uid));
+    await updateQuery.write(
       FinanceCategoriesCompanion(
         name: Value(cleanName),
         icon: Value(_cleanOptional(icon)),
@@ -188,10 +214,13 @@ class FinanceCategoryRepository {
   }
 
   Future<void> deleteCategory(String id) async {
+    final uid = await _uid();
+
     final transactionCount = _db.financeTransactions.id.count();
     final query = _db.selectOnly(_db.financeTransactions)
       ..addColumns([transactionCount])
       ..where(_db.financeTransactions.categoryId.equals(id));
+    if (uid != null) query.where(_db.financeTransactions.userId.equals(uid));
     final row = await query.getSingle();
     if ((row.read(transactionCount) ?? 0) > 0) {
       throw const FinanceEntityInUseException(
@@ -200,31 +229,38 @@ class FinanceCategoryRepository {
       );
     }
 
-    await (_db.delete(
-      _db.financeCategories,
-    )..where((t) => t.id.equals(id))).go();
+    final deleteQuery = _db.delete(_db.financeCategories)
+      ..where((t) => t.id.equals(id));
+    if (uid != null) deleteQuery.where((t) => t.userId.equals(uid));
+    await deleteQuery.go();
     await _enqueue('delete', {'id': id});
   }
 
-  Selectable<FinanceCategoryRow> _query({FinanceCategoryType? type}) {
+  Selectable<FinanceCategoryRow> _query(
+    String? uid, {
+    FinanceCategoryType? type,
+  }) {
     final query = _db.select(_db.financeCategories)
       ..orderBy([
         (t) => OrderingTerm.asc(t.sortOrder),
         (t) => OrderingTerm.asc(t.name),
       ]);
+    if (uid != null) {
+      query.where((t) => t.userId.equals(uid));
+    }
     if (type != null) {
       query.where((t) => t.type.equals(type.name));
     }
     return query;
   }
 
-  Future<int> _nextSortOrder(FinanceCategoryType type) async {
+  Future<int> _nextSortOrder(FinanceCategoryType type, String? uid) async {
     final maxOrder = _db.financeCategories.sortOrder.max();
-    final row =
-        await (_db.selectOnly(_db.financeCategories)
-              ..addColumns([maxOrder])
-              ..where(_db.financeCategories.type.equals(type.name)))
-            .getSingle();
+    final query = _db.selectOnly(_db.financeCategories)
+      ..addColumns([maxOrder])
+      ..where(_db.financeCategories.type.equals(type.name));
+    if (uid != null) query.where(_db.financeCategories.userId.equals(uid));
+    final row = await query.getSingle();
     return (row.read(maxOrder) ?? -1) + 1;
   }
 
@@ -274,5 +310,6 @@ final financeCategoryRepositoryProvider = Provider<FinanceCategoryRepository>((
   return FinanceCategoryRepository(
     ref.watch(appDatabaseProvider),
     sync: ref.watch(financeSyncServiceProvider),
+    userId: financeCurrentUserId,
   );
 });

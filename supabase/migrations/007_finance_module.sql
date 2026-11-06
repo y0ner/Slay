@@ -79,15 +79,18 @@ create index if not exists finance_transactions_category_idx
   on public.finance_transactions(user_id, category_id);
 
 -- ── user_id automático en inserts ─────────────────────────────
+-- `security invoker` a propósito: la función solo lee el claim JWT del
+-- request y no necesita privilegios elevados. Forzar `new.user_id` al
+-- uid de la sesión impide que un cliente inserte filas a nombre de otro
+-- usuario incluso antes de que actúe la política RLS.
 create or replace function public.set_finance_user_id()
 returns trigger
 language plpgsql
-security definer set search_path = public
+security invoker
+set search_path = ''
 as $$
 begin
-  if new.user_id is null then
-    new.user_id := auth.uid();
-  end if;
+  new.user_id := coalesce((select auth.uid()), new.user_id);
   if new.user_id is null then
     raise exception 'No hay sesión activa: no se puede inferir user_id';
   end if;
@@ -114,6 +117,8 @@ create trigger finance_transactions_set_user
 create or replace function public.set_finance_updated_at()
 returns trigger
 language plpgsql
+security invoker
+set search_path = ''
 as $$
 begin
   new.updated_at := now();
@@ -141,26 +146,98 @@ alter table public.finance_accounts enable row level security;
 alter table public.finance_categories enable row level security;
 alter table public.finance_transactions enable row level security;
 
+-- RLS filtra filas, no concede acceso: los grants son explícitos y `anon`
+-- queda fuera por completo. Sin esto, la Data API podría no alcanzar las
+-- tablas creadas por SQL.
+revoke all on public.finance_accounts from anon;
+revoke all on public.finance_categories from anon;
+revoke all on public.finance_transactions from anon;
+
+grant select, insert, update, delete on public.finance_accounts to authenticated;
+grant select, insert, update, delete on public.finance_categories to authenticated;
+grant select, insert, update, delete on public.finance_transactions to authenticated;
+
+-- Se eliminan las políticas anteriores (`for all`) y cualquier versión
+-- previa de las nuevas para que la migración sea idempotente.
 drop policy if exists "Users manage their own finance accounts"
   on public.finance_accounts;
-create policy "Users manage their own finance accounts"
-  on public.finance_accounts for all
-  using (user_id = public.current_user_id())
-  with check (user_id = public.current_user_id());
-
 drop policy if exists "Users manage their own finance categories"
   on public.finance_categories;
-create policy "Users manage their own finance categories"
-  on public.finance_categories for all
-  using (user_id = public.current_user_id())
-  with check (user_id = public.current_user_id());
-
 drop policy if exists "Users manage their own finance transactions"
   on public.finance_transactions;
-create policy "Users manage their own finance transactions"
-  on public.finance_transactions for all
-  using (user_id = public.current_user_id())
-  with check (user_id = public.current_user_id());
+
+drop policy if exists finance_accounts_select on public.finance_accounts;
+drop policy if exists finance_accounts_insert on public.finance_accounts;
+drop policy if exists finance_accounts_update on public.finance_accounts;
+drop policy if exists finance_accounts_delete on public.finance_accounts;
+
+drop policy if exists finance_categories_select on public.finance_categories;
+drop policy if exists finance_categories_insert on public.finance_categories;
+drop policy if exists finance_categories_update on public.finance_categories;
+drop policy if exists finance_categories_delete on public.finance_categories;
+
+drop policy if exists finance_transactions_select on public.finance_transactions;
+drop policy if exists finance_transactions_insert on public.finance_transactions;
+drop policy if exists finance_transactions_update on public.finance_transactions;
+drop policy if exists finance_transactions_delete on public.finance_transactions;
+
+-- `TO authenticated` solo autentica; la autorización la da el predicado de
+-- propiedad `(select auth.uid()) = user_id`. El SELECT explícito es
+-- obligatorio: en Postgres un UPDATE necesita poder leer la fila primero.
+create policy finance_accounts_select on public.finance_accounts
+  for select to authenticated
+  using ((select auth.uid()) = user_id);
+
+create policy finance_accounts_insert on public.finance_accounts
+  for insert to authenticated
+  with check ((select auth.uid()) = user_id);
+
+create policy finance_accounts_update on public.finance_accounts
+  for update to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
+
+create policy finance_accounts_delete on public.finance_accounts
+  for delete to authenticated
+  using ((select auth.uid()) = user_id);
+
+create policy finance_categories_select on public.finance_categories
+  for select to authenticated
+  using ((select auth.uid()) = user_id);
+
+create policy finance_categories_insert on public.finance_categories
+  for insert to authenticated
+  with check ((select auth.uid()) = user_id);
+
+create policy finance_categories_update on public.finance_categories
+  for update to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
+
+create policy finance_categories_delete on public.finance_categories
+  for delete to authenticated
+  using ((select auth.uid()) = user_id);
+
+create policy finance_transactions_select on public.finance_transactions
+  for select to authenticated
+  using ((select auth.uid()) = user_id);
+
+create policy finance_transactions_insert on public.finance_transactions
+  for insert to authenticated
+  with check ((select auth.uid()) = user_id);
+
+create policy finance_transactions_update on public.finance_transactions
+  for update to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
+
+create policy finance_transactions_delete on public.finance_transactions
+  for delete to authenticated
+  using ((select auth.uid()) = user_id);
+
+-- Nota: esta migración no crea vistas, así que `security_invoker = true`
+-- no aplica. Si en el futuro se agregan vistas sobre estas tablas, deben
+-- declararse con `with (security_invoker = true)`.
 
 -- Realtime: la app hace pull explícito, pero dejamos las tablas en la
 -- publicación para futuras suscripciones sin re-ejecutar la migración.

@@ -236,7 +236,7 @@ class FinanceSyncService implements FinanceSyncQueue {
     await _syncAccounts(userId);
     await _syncCategories(userId);
     await _syncTransactions(userId);
-    await _recalculateBalances();
+    await _recalculateBalances(userId);
   }
 
   // ── Cuentas ─────────────────────────────────────────────────
@@ -248,9 +248,11 @@ class FinanceSyncService implements FinanceSyncQueue {
       for (final row in remoteRows)
         if (_string(row['id']).isNotEmpty) _string(row['id']): row,
     };
-    final localRows = await db.select(db.financeAccounts).get();
+    final localRows = await (db.select(
+      db.financeAccounts,
+    )..where((t) => t.userId.equals(userId))).get();
     final localById = {for (final row in localRows) row.id: row};
-    final snapshots = await _snapshotIds(table);
+    final snapshots = await _snapshotIds(table, userId);
     final knownIds = <String>{};
     final toPush = <Map<String, dynamic>>[];
     final toDelete = <String>[];
@@ -261,13 +263,13 @@ class FinanceSyncService implements FinanceSyncQueue {
       knownIds.add(entry.key);
 
       if (local == null) {
-        await _insertRemoteAccount(remote);
+        await _insertRemoteAccount(remote, userId);
         continue;
       }
 
       final remoteUpdated = _date(remote['updated_at']);
       if (remoteUpdated.isAfter(local.updatedAt)) {
-        await _updateLocalAccount(remote);
+        await _updateLocalAccount(remote, userId);
       } else if (local.updatedAt.isAfter(remoteUpdated)) {
         toPush.add(_accountPayload(local));
       }
@@ -287,17 +289,24 @@ class FinanceSyncService implements FinanceSyncQueue {
       await _upsertRemote(table, userId, toPush);
     }
     for (final id in toDelete) {
-      await (db.delete(db.financeAccounts)..where((t) => t.id.equals(id))).go();
+      await (db.delete(db.financeAccounts)..where(
+            (t) => t.id.equals(id) & t.userId.equals(userId),
+          ))
+          .go();
     }
-    await _replaceSnapshots(table, knownIds);
+    await _replaceSnapshots(table, userId, knownIds);
   }
 
-  Future<void> _insertRemoteAccount(Map<String, dynamic> row) async {
+  Future<void> _insertRemoteAccount(
+    Map<String, dynamic> row,
+    String userId,
+  ) async {
     await db
         .into(db.financeAccounts)
         .insert(
           FinanceAccountsCompanion.insert(
             id: _string(row['id']),
+            userId: Value(userId),
             name: _string(row['name']),
             type: _string(row['type']),
             initialBalance: Value(_double(row['initial_balance'])),
@@ -309,10 +318,14 @@ class FinanceSyncService implements FinanceSyncQueue {
         );
   }
 
-  Future<void> _updateLocalAccount(Map<String, dynamic> row) async {
-    await (db.update(
-      db.financeAccounts,
-    )..where((t) => t.id.equals(_string(row['id'])))).write(
+  Future<void> _updateLocalAccount(
+    Map<String, dynamic> row,
+    String userId,
+  ) async {
+    await (db.update(db.financeAccounts)..where(
+          (t) => t.id.equals(_string(row['id'])) & t.userId.equals(userId),
+        ))
+        .write(
       FinanceAccountsCompanion(
         name: Value(_string(row['name'])),
         type: Value(_string(row['type'])),
@@ -345,9 +358,11 @@ class FinanceSyncService implements FinanceSyncQueue {
       for (final row in remoteRows)
         if (_string(row['id']).isNotEmpty) _string(row['id']): row,
     };
-    final localRows = await db.select(db.financeCategories).get();
+    final localRows = await (db.select(
+      db.financeCategories,
+    )..where((t) => t.userId.equals(userId))).get();
     final localById = {for (final row in localRows) row.id: row};
-    final snapshots = await _snapshotIds(table);
+    final snapshots = await _snapshotIds(table, userId);
     final knownIds = <String>{};
     final toPush = <Map<String, dynamic>>[];
     final toDelete = <String>[];
@@ -358,13 +373,13 @@ class FinanceSyncService implements FinanceSyncQueue {
       knownIds.add(entry.key);
 
       if (local == null) {
-        await _insertRemoteCategory(remote);
+        await _insertRemoteCategory(remote, userId);
         continue;
       }
 
       final remoteUpdated = _date(remote['updated_at']);
       if (remoteUpdated.isAfter(local.updatedAt)) {
-        await _updateLocalCategory(remote);
+        await _updateLocalCategory(remote, userId);
       } else if (local.updatedAt.isAfter(remoteUpdated)) {
         toPush.add(_categoryPayload(local));
       }
@@ -384,22 +399,28 @@ class FinanceSyncService implements FinanceSyncQueue {
       await _upsertRemote(table, userId, toPush);
     }
     for (final id in toDelete) {
-      await (db.update(db.financeTransactions)
-            ..where((t) => t.categoryId.equals(id)))
+      await (db.update(db.financeTransactions)..where(
+            (t) => t.categoryId.equals(id) & t.userId.equals(userId),
+          ))
           .write(const FinanceTransactionsCompanion(categoryId: Value(null)));
-      await (db.delete(
-        db.financeCategories,
-      )..where((t) => t.id.equals(id))).go();
+      await (db.delete(db.financeCategories)..where(
+            (t) => t.id.equals(id) & t.userId.equals(userId),
+          ))
+          .go();
     }
-    await _replaceSnapshots(table, knownIds);
+    await _replaceSnapshots(table, userId, knownIds);
   }
 
-  Future<void> _insertRemoteCategory(Map<String, dynamic> row) async {
+  Future<void> _insertRemoteCategory(
+    Map<String, dynamic> row,
+    String userId,
+  ) async {
     await db
         .into(db.financeCategories)
         .insert(
           FinanceCategoriesCompanion.insert(
             id: _string(row['id']),
+            userId: Value(userId),
             name: _string(row['name']),
             type: _string(row['type']),
             icon: Value(_nullableString(row['icon'])),
@@ -410,10 +431,14 @@ class FinanceSyncService implements FinanceSyncQueue {
         );
   }
 
-  Future<void> _updateLocalCategory(Map<String, dynamic> row) async {
-    await (db.update(
-      db.financeCategories,
-    )..where((t) => t.id.equals(_string(row['id'])))).write(
+  Future<void> _updateLocalCategory(
+    Map<String, dynamic> row,
+    String userId,
+  ) async {
+    await (db.update(db.financeCategories)..where(
+          (t) => t.id.equals(_string(row['id'])) & t.userId.equals(userId),
+        ))
+        .write(
       FinanceCategoriesCompanion(
         name: Value(_string(row['name'])),
         type: Value(_string(row['type'])),
@@ -444,9 +469,11 @@ class FinanceSyncService implements FinanceSyncQueue {
       for (final row in remoteRows)
         if (_string(row['id']).isNotEmpty) _string(row['id']): row,
     };
-    final localRows = await db.select(db.financeTransactions).get();
+    final localRows = await (db.select(
+      db.financeTransactions,
+    )..where((t) => t.userId.equals(userId))).get();
     final localById = {for (final row in localRows) row.id: row};
-    final snapshots = await _snapshotIds(table);
+    final snapshots = await _snapshotIds(table, userId);
     final knownIds = <String>{};
     final toPush = <Map<String, dynamic>>[];
     final toDelete = <String>[];
@@ -457,13 +484,13 @@ class FinanceSyncService implements FinanceSyncQueue {
       knownIds.add(entry.key);
 
       if (local == null) {
-        await _insertRemoteTransaction(remote);
+        await _insertRemoteTransaction(remote, userId);
         continue;
       }
 
       final remoteUpdated = _date(remote['updated_at']);
       if (remoteUpdated.isAfter(local.updatedAt)) {
-        await _updateLocalTransaction(remote);
+        await _updateLocalTransaction(remote, userId);
       } else if (local.updatedAt.isAfter(remoteUpdated)) {
         toPush.add(_transactionPayload(local));
       }
@@ -483,19 +510,24 @@ class FinanceSyncService implements FinanceSyncQueue {
       await _upsertRemote(table, userId, toPush);
     }
     for (final id in toDelete) {
-      await (db.delete(
-        db.financeTransactions,
-      )..where((t) => t.id.equals(id))).go();
+      await (db.delete(db.financeTransactions)..where(
+            (t) => t.id.equals(id) & t.userId.equals(userId),
+          ))
+          .go();
     }
-    await _replaceSnapshots(table, knownIds);
+    await _replaceSnapshots(table, userId, knownIds);
   }
 
-  Future<void> _insertRemoteTransaction(Map<String, dynamic> row) async {
+  Future<void> _insertRemoteTransaction(
+    Map<String, dynamic> row,
+    String userId,
+  ) async {
     await db
         .into(db.financeTransactions)
         .insert(
           FinanceTransactionsCompanion.insert(
             id: _string(row['id']),
+            userId: Value(userId),
             type: _string(row['type']),
             amount: _double(row['amount']),
             accountId: _string(row['account_id']),
@@ -513,10 +545,14 @@ class FinanceSyncService implements FinanceSyncQueue {
         );
   }
 
-  Future<void> _updateLocalTransaction(Map<String, dynamic> row) async {
-    await (db.update(
-      db.financeTransactions,
-    )..where((t) => t.id.equals(_string(row['id'])))).write(
+  Future<void> _updateLocalTransaction(
+    Map<String, dynamic> row,
+    String userId,
+  ) async {
+    await (db.update(db.financeTransactions)..where(
+          (t) => t.id.equals(_string(row['id'])) & t.userId.equals(userId),
+        ))
+        .write(
       FinanceTransactionsCompanion(
         type: Value(_string(row['type'])),
         amount: Value(_double(row['amount'])),
@@ -554,9 +590,13 @@ class FinanceSyncService implements FinanceSyncQueue {
 
   // ── Saldos y helpers ────────────────────────────────────────
 
-  Future<void> _recalculateBalances() async {
-    final accounts = await db.select(db.financeAccounts).get();
-    final transactions = (await db.select(db.financeTransactions).get())
+  Future<void> _recalculateBalances(String userId) async {
+    final accounts = await (db.select(
+      db.financeAccounts,
+    )..where((t) => t.userId.equals(userId))).get();
+    final transactions = (await (db.select(
+      db.financeTransactions,
+    )..where((t) => t.userId.equals(userId))).get())
         .map(
           (row) => FinanceTransaction(
             id: row.id,
@@ -579,8 +619,9 @@ class FinanceSyncService implements FinanceSyncQueue {
         transactions: transactions,
       );
       if ((balance - account.currentBalance).abs() < 0.005) continue;
-      await (db.update(db.financeAccounts)
-            ..where((t) => t.id.equals(account.id)))
+      await (db.update(db.financeAccounts)..where(
+            (t) => t.id.equals(account.id) & t.userId.equals(userId),
+          ))
           .write(FinanceAccountsCompanion(currentBalance: Value(balance)));
     }
   }
@@ -627,19 +668,25 @@ class FinanceSyncService implements FinanceSyncQueue {
     ], onConflict: 'id,user_id');
   }
 
-  Future<Set<String>> _snapshotIds(String table) async {
-    final rows = await (db.select(
-      db.financeSyncSnapshots,
-    )..where((t) => t.targetTable.equals(table))).get();
+  Future<Set<String>> _snapshotIds(String table, String userId) async {
+    final rows = await (db.select(db.financeSyncSnapshots)..where(
+          (t) => t.targetTable.equals(table) & t.userId.equals(userId),
+        ))
+        .get();
     return {for (final row in rows) row.entityId};
   }
 
-  Future<void> _replaceSnapshots(String table, Set<String> ids) async {
+  Future<void> _replaceSnapshots(
+    String table,
+    String userId,
+    Set<String> ids,
+  ) async {
     final now = DateTime.now();
     await db.transaction(() async {
-      await (db.delete(
-        db.financeSyncSnapshots,
-      )..where((t) => t.targetTable.equals(table))).go();
+      await (db.delete(db.financeSyncSnapshots)..where(
+            (t) => t.targetTable.equals(table) & t.userId.equals(userId),
+          ))
+          .go();
       if (ids.isEmpty) return;
       await db.batch(
         (batch) => batch.insertAll(db.financeSyncSnapshots, [
@@ -648,6 +695,7 @@ class FinanceSyncService implements FinanceSyncQueue {
               targetTable: table,
               entityId: id,
               syncedAt: now,
+              userId: Value(userId),
             ),
         ]),
       );

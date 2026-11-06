@@ -77,7 +77,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(QueryExecutor executor) : super(executor);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -90,6 +90,11 @@ class AppDatabase extends _$AppDatabase {
     //
     // v3 → v4: se agrega `finance_sync_snapshots`; las tablas de
     // finanzas existentes y sus datos quedan intactos.
+    //
+    // v4 → v5: aislamiento multi-cuenta. Se agrega `user_id` a las cuatro
+    // tablas de Finanzas sin perder ninguna fila: `TableMigration` recrea
+    // cada tabla y copia los datos, rellenando la columna nueva con `''`
+    // (filas heredadas, sin dueño conocido).
     //
     // `m.createAll()` solo crea las tablas que NO existen; si la
     // tabla ya estaba (de un schema viejo), la deja como está. Por
@@ -105,6 +110,12 @@ class AppDatabase extends _$AppDatabase {
         }
       }
       await m.createAll();
+
+      // v4 → v5. Después de `createAll()` la tabla nueva ya nace con la
+      // columna; solo hay que migrar las que existían con el schema viejo.
+      if (from < 5) {
+        await _addFinanceUserIdColumns(m);
+      }
     },
     // Cold start (instalación nueva) — crear todo desde cero.
     onCreate: (m) async => m.createAll(),
@@ -168,6 +179,109 @@ class AppDatabase extends _$AppDatabase {
   // Las consultas de finanzas viven en los repositorios de
   // `lib/features/finance/data/repositories/` para mantener el schema
   // local separado de la lógica del módulo.
+
+  /// Usuarios a los que ya se les adoptaron las filas heredadas. Evita
+  /// repetir el UPDATE en cada consulta.
+  final Set<String> _legacyAdoptedUsers = <String>{};
+
+  /// Borra TODO el estado local de Finanzas: datos, snapshots y las
+  /// operaciones pendientes de esas tablas.
+  ///
+  /// Se ejecuta al cerrar sesión para que en un dispositivo compartido el
+  /// siguiente usuario no vea datos del anterior. Las operaciones
+  /// pendientes también se descartan: llevan el `user_id` del usuario que
+  /// las creó y, al empujarlas con la sesión del siguiente usuario, RLS
+  /// las rechazaría para siempre.
+  Future<void> clearFinanceData() async {
+    await transaction(() async {
+      await delete(financeTransactions).go();
+      await delete(financeCategories).go();
+      await delete(financeAccounts).go();
+      await delete(financeSyncSnapshots).go();
+      await (delete(pendingOps)..where(
+            (t) => t.targetTable.isIn(const [
+              'finance_accounts',
+              'finance_categories',
+              'finance_transactions',
+            ]),
+          ))
+          .go();
+    });
+    _legacyAdoptedUsers.clear();
+  }
+
+  /// Asigna al usuario actual las filas que quedaron sin dueño tras la
+  /// migración de esquema v5 (las que tienen `user_id = ''`).
+  ///
+  /// Los snapshots heredados se **borran** en vez de adoptarse: un snapshot
+  /// implica "esta fila ya está en Supabase", y dárselo a filas que nunca se
+  /// subieron haría que el primer pull las interpretara como borrados
+  /// remotos y las eliminara.
+  Future<void> adoptLegacyFinanceRows(String userId) async {
+    if (userId.isEmpty || !_legacyAdoptedUsers.add(userId)) return;
+
+    await transaction(() async {
+      await (update(
+        financeAccounts,
+      )..where((t) => t.userId.equals(''))).write(
+        FinanceAccountsCompanion(userId: Value(userId)),
+      );
+      await (update(
+        financeCategories,
+      )..where((t) => t.userId.equals(''))).write(
+        FinanceCategoriesCompanion(userId: Value(userId)),
+      );
+      await (update(
+        financeTransactions,
+      )..where((t) => t.userId.equals(''))).write(
+        FinanceTransactionsCompanion(userId: Value(userId)),
+      );
+      await (delete(
+        financeSyncSnapshots,
+      )..where((t) => t.userId.equals(''))).go();
+    });
+  }
+
+  /// Agrega `user_id` a las tablas de Finanzas que venían del schema v4.
+  Future<void> _addFinanceUserIdColumns(Migrator m) async {
+    final migrations = <String, TableMigration>{
+      'finance_accounts': TableMigration(
+        financeAccounts,
+        newColumns: [financeAccounts.userId],
+      ),
+      'finance_categories': TableMigration(
+        financeCategories,
+        newColumns: [financeCategories.userId],
+      ),
+      'finance_transactions': TableMigration(
+        financeTransactions,
+        newColumns: [financeTransactions.userId],
+      ),
+      'finance_sync_snapshots': TableMigration(
+        financeSyncSnapshots,
+        newColumns: [financeSyncSnapshots.userId],
+      ),
+    };
+
+    for (final entry in migrations.entries) {
+      if (!await _tableExists(m, entry.key)) continue;
+      if (await _columnExists(m, entry.key, 'user_id')) continue;
+      await m.alterTable(entry.value);
+    }
+  }
+
+  Future<bool> _tableExists(Migrator m, String table) async {
+    final rows = await m.database.customSelect(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+      variables: [Variable<String>(table)],
+    ).get();
+    return rows.isNotEmpty;
+  }
+
+  Future<bool> _columnExists(Migrator m, String table, String column) async {
+    final rows = await m.database.customSelect('PRAGMA table_info($table)').get();
+    return rows.any((row) => row.data['name'] == column);
+  }
 
   // ── Cached categories ──────────────────────────────────
 
