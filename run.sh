@@ -1,14 +1,46 @@
 #!/usr/bin/env bash
 # ─────────────────────────────────────────────────────────────
-# Slay · script de desarrollo
+# Slay · Script de desarrollo y ejecución
 # Ejecuta la app con las claves de Supabase leídas de .env
-# Uso:  ./run.sh linux | android | windows
 #
-# Antes de correr, copiá .env.example a .env y completá los valores.
+# Uso:
+#   ./run.sh                  (Ejecuta en Linux desktop o detecta Android)
+#   ./run.sh linux            (Ejecuta en Linux desktop)
+#   ./run.sh android          (Ejecuta en dispositivo Android conectado)
+#   ./run.sh windows          (Ejecuta en Windows si aplica)
+#   ./run.sh build-apk        (Compila el APK release para celular con Supabase)
+#   ./run.sh test             (Ejecuta pruebas unitarias)
+#   ./run.sh analyze          (Ejecuta análisis estático con linter)
 # ─────────────────────────────────────────────────────────────
 set -euo pipefail
 
-export PATH="$HOME/flutter/bin:$HOME/Android/Sdk/platform-tools:$PATH"
+# Priorizar JDK 17 si está instalado o el JBR de Android Studio
+if [ -d "/usr/lib/jvm/java-17-openjdk-amd64" ]; then
+  export JAVA_HOME="/usr/lib/jvm/java-17-openjdk-amd64"
+elif [ -d "/usr/lib/jvm/java-21-openjdk-amd64" ]; then
+  export JAVA_HOME="/usr/lib/jvm/java-21-openjdk-amd64"
+else
+  export JAVA_HOME="${JAVA_HOME:-/home/yoner/.local/share/flatpak/app/com.google.AndroidStudio/current/active/files/extra/jbr}"
+fi
+
+export ANDROID_HOME="${ANDROID_HOME:-/home/yoner/Android/Sdk}"
+export PATH="$JAVA_HOME/bin:$HOME/flutter/bin:$ANDROID_HOME/platform-tools:$PATH"
+
+ACTION="${1:-linux}"
+
+# 1. Opción para análisis estático
+if [ "$ACTION" = "analyze" ]; then
+  echo "▶ Ejecutando análisis estático..."
+  flutter analyze --no-pub "${@:2}"
+  exit 0
+fi
+
+# 2. Opción para ejecutar tests
+if [ "$ACTION" = "test" ]; then
+  echo "▶ Ejecutando pruebas unitarias..."
+  flutter test "${@:2}"
+  exit 0
+fi
 
 if [ ! -f .env ]; then
   echo "❌ No se encontró .env"
@@ -26,7 +58,20 @@ if [ -z "${SUPABASE_URL:-}" ] || [ -z "${SUPABASE_ANON_KEY:-}" ]; then
   exit 1
 fi
 
-DEVICE="${1:-linux}"
+# 3. Opción para compilar el APK directamente
+if [ "$ACTION" = "build-apk" ] || [ "$ACTION" = "apk" ]; then
+  echo "▶ Compilando APK Release de Slay..."
+  flutter build apk --release \
+    --android-skip-build-dependency-validation \
+    --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+    --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+    "${@:2}"
+  echo "✔ APK generado con éxito en: build/app/outputs/flutter-apk/app-release.apk"
+  ls -lh build/app/outputs/flutter-apk/app-release.apk 2>/dev/null || true
+  exit 0
+fi
+
+DEVICE="$ACTION"
 
 # Si se especificó 'android', detectar automáticamente el ID del dispositivo conectado
 if [ "$DEVICE" = "android" ]; then
