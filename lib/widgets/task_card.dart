@@ -79,12 +79,16 @@ class _TaskCardState extends ConsumerState<TaskCard> {
   Widget build(BuildContext context) {
     final task = widget.task;
     final cat = widget.category;
+    final colors = context.colors;
+    final spacing = context.spacing;
+    final textTheme = context.textTheme;
+
     final catColor = cat != null
         ? _parseColor(cat.color)
-        : TerminalTheme.accentOf(context);
+        : colors.accent;
 
-    final subtle = Theme.of(context).colorScheme.onSurfaceVariant;
-    final dateChipColor = Theme.of(context).colorScheme.surface;
+    final subtle = colors.muted;
+    final dateChipColor = colors.panel;
 
     // Tiempo REAL trabajado en esta tarea (pomodoro v2: historial de
     // sesiones de foco, sin descansos). Sólo se muestra si > 0.
@@ -117,12 +121,12 @@ class _TaskCardState extends ConsumerState<TaskCard> {
       },
       background: _SwipeBg(
         alignment: Alignment.centerLeft,
-        color: task.isCompleted ? Colors.grey : Colors.green.shade600,
+        color: task.isCompleted ? colors.muted : colors.ok,
         icon: Icons.check_box,
       ),
       secondaryBackground: _SwipeBg(
         alignment: Alignment.centerRight,
-        color: Theme.of(context).colorScheme.secondary,
+        color: colors.accent,
         icon: Icons.edit,
       ),
       child: Card(
@@ -135,7 +139,12 @@ class _TaskCardState extends ConsumerState<TaskCard> {
           borderRadius: BorderRadius.zero,
           onTap: widget.onTap,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(8, 12, 4, 8),
+            padding: EdgeInsets.fromLTRB(
+              spacing.sm,
+              spacing.md,
+              spacing.xs,
+              spacing.sm,
+            ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -144,7 +153,12 @@ class _TaskCardState extends ConsumerState<TaskCard> {
                 //    incluso en cards reordenadas.
                 if (widget.orderNumber != null)
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 4, 8, 0),
+                    padding: EdgeInsets.fromLTRB(
+                      spacing.xs,
+                      spacing.xs,
+                      spacing.sm,
+                      0,
+                    ),
                     child: SizedBox(
                       width: 28,
                       child: Text(
@@ -155,7 +169,7 @@ class _TaskCardState extends ConsumerState<TaskCard> {
                           fontSize: 17,
                           color: task.isCompleted
                               ? subtle
-                              : TerminalTheme.accentOf(context),
+                              : colors.accent,
                           height: 1.2,
                         ),
                       ),
@@ -167,52 +181,48 @@ class _TaskCardState extends ConsumerState<TaskCard> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Padding(
-                        padding: const EdgeInsets.only(right: 8, top: 4),
+                        padding: EdgeInsets.only(right: spacing.sm, top: spacing.xs),
                         child: Text(
                           task.title,
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500,
+                          style: textTheme.bodyLarge?.copyWith(
+                            fontWeight: FontWeight.w600,
                             decoration: task.isCompleted
                                 ? TextDecoration.lineThrough
                                 : null,
-                            color: task.isCompleted ? subtle : null,
+                            color: task.isCompleted ? subtle : colors.fg,
                           ),
                         ),
                       ),
                       if (pomodoroCount > 0) ...[
-                        const SizedBox(height: 4),
+                        spacing.vGapXs,
                         Text(
                           '⏱ ${_formatMinutes(totalMinutes)}${_agoLabel(lastSession)}',
-                          style: TextStyle(
-                            fontSize: 12,
+                          style: textTheme.bodySmall?.copyWith(
                             color: subtle,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
                       ],
                       if (task.hasSubtasks) ...[
-                        const SizedBox(height: 4),
+                        spacing.vGapXs,
                         Text(
                           '${task.subtaskCount} subtareas',
-                          style: TextStyle(
-                            fontFamily: TerminalTheme.monoFamily,
-                            fontSize: 12,
-                            color: TerminalTheme.accentOf(context),
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colors.accent,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
                       ],
-                      const SizedBox(height: 8),
+                      spacing.vGapSm,
                       Divider(height: 1, color: subtle.withValues(alpha: 0.15)),
-                      const SizedBox(height: 6),
+                      SizedBox(height: spacing.xs + 2),
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           Expanded(
                             child: Wrap(
-                              spacing: 6,
-                              runSpacing: 4,
+                              spacing: spacing.xs + 2,
+                              runSpacing: spacing.xs,
                               crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
                                 if (cat != null)
@@ -221,40 +231,52 @@ class _TaskCardState extends ConsumerState<TaskCard> {
                               ],
                             ),
                           ),
-                          const SizedBox(width: 4),
+                          spacing.hGapSm,
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               if (widget.onSendToFocus != null && !task.isCompleted)
                                 IconButton(
+                                  constraints: BoxConstraints(
+                                    minWidth: spacing.minTouchTarget,
+                                    minHeight: spacing.minTouchTarget,
+                                  ),
                                   visualDensity: VisualDensity.compact,
                                   tooltip: 'Enviar a Focus',
                                   onPressed: widget.onSendToFocus,
                                   icon: Icon(
                                     Icons.timer,
-                                    color: TerminalTheme.accentOf(context),
+                                    color: colors.accent,
                                     size: 18,
                                   ),
                                 ),
                               IconButton(
+                                constraints: BoxConstraints(
+                                  minWidth: spacing.minTouchTarget,
+                                  minHeight: spacing.minTouchTarget,
+                                ),
                                 visualDensity: VisualDensity.compact,
                                 tooltip: 'Copiar',
                                 onPressed: _copy,
                                 icon: Icon(
                                   _justCopied ? Icons.check : Icons.content_copy,
                                   color: _justCopied
-                                      ? TerminalTheme.okOf(context)
-                                      : TerminalTheme.accentOf(context),
+                                      ? colors.ok
+                                      : colors.accent,
                                   size: 18,
                                 ),
                               ),
                               IconButton(
+                                constraints: BoxConstraints(
+                                  minWidth: spacing.minTouchTarget,
+                                  minHeight: spacing.minTouchTarget,
+                                ),
                                 visualDensity: VisualDensity.compact,
                                 tooltip: 'Eliminar',
                                 onPressed: widget.onDelete,
                                 icon: Icon(
                                   Icons.delete_outline,
-                                  color: Theme.of(context).colorScheme.error,
+                                  color: colors.heart,
                                   size: 18,
                                 ),
                               ),
@@ -272,10 +294,11 @@ class _TaskCardState extends ConsumerState<TaskCard> {
                   ReorderableDragStartListener(
                     index: widget.reorderIndex!,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
+                      constraints: BoxConstraints(
+                        minWidth: spacing.minTouchTarget,
+                        minHeight: spacing.minTouchTarget,
                       ),
+                      alignment: Alignment.center,
                       child: Icon(
                         Icons.drag_indicator,
                         color: subtle,
@@ -379,9 +402,9 @@ class _SwipeBg extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       alignment: alignment,
-      padding: const EdgeInsets.symmetric(horizontal: 24),
+      padding: EdgeInsets.symmetric(horizontal: context.spacing.xl),
       decoration: BoxDecoration(color: color.withValues(alpha: 0.8)),
-      child: Icon(icon, color: Colors.white, size: 28),
+      child: Icon(icon, color: context.colors.bg, size: 28),
     );
   }
 }

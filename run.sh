@@ -1,14 +1,48 @@
 #!/usr/bin/env bash
 # ─────────────────────────────────────────────────────────────
-# Slay · script de desarrollo
+# Slay · Script de desarrollo y ejecución
 # Ejecuta la app con las claves de Supabase leídas de .env
-# Uso:  ./run.sh linux | android | windows
 #
-# Antes de correr, copiá .env.example a .env y completá los valores.
+# Uso:
+#   ./run.sh                  (Ejecuta en Linux desktop o detecta Android)
+#   ./run.sh linux            (Ejecuta en Linux desktop)
+#   ./run.sh android          (Ejecuta en dispositivo Android conectado)
+#   ./run.sh windows          (Ejecuta en Windows si aplica)
+#   ./run.sh build-apk        (Compila el APK release para celular con Supabase)
+#   ./run.sh build-linux      (Compila el bundle Release para Linux desktop)
+#   ./run.sh install-linux    (Compila e instala en ~/.local/opt/slay_flutter y Escritorio)
+#   ./run.sh test             (Ejecuta pruebas unitarias)
+#   ./run.sh analyze          (Ejecuta análisis estático con linter)
 # ─────────────────────────────────────────────────────────────
 set -euo pipefail
 
-export PATH="$HOME/flutter/bin:$HOME/Android/Sdk/platform-tools:$PATH"
+# Priorizar JDK 17 si está instalado o el JBR de Android Studio
+if [ -d "/usr/lib/jvm/java-17-openjdk-amd64" ]; then
+  export JAVA_HOME="/usr/lib/jvm/java-17-openjdk-amd64"
+elif [ -d "/usr/lib/jvm/java-21-openjdk-amd64" ]; then
+  export JAVA_HOME="/usr/lib/jvm/java-21-openjdk-amd64"
+else
+  export JAVA_HOME="${JAVA_HOME:-/home/yoner/.local/share/flatpak/app/com.google.AndroidStudio/current/active/files/extra/jbr}"
+fi
+
+export ANDROID_HOME="${ANDROID_HOME:-/home/yoner/Android/Sdk}"
+export PATH="$JAVA_HOME/bin:$HOME/flutter/bin:$ANDROID_HOME/platform-tools:$PATH"
+
+ACTION="${1:-linux}"
+
+# 1. Opción para análisis estático
+if [ "$ACTION" = "analyze" ]; then
+  echo "▶ Ejecutando análisis estático..."
+  flutter analyze --no-pub "${@:2}"
+  exit 0
+fi
+
+# 2. Opción para ejecutar tests
+if [ "$ACTION" = "test" ]; then
+  echo "▶ Ejecutando pruebas unitarias..."
+  flutter test "${@:2}"
+  exit 0
+fi
 
 if [ ! -f .env ]; then
   echo "❌ No se encontró .env"
@@ -26,7 +60,58 @@ if [ -z "${SUPABASE_URL:-}" ] || [ -z "${SUPABASE_ANON_KEY:-}" ]; then
   exit 1
 fi
 
-DEVICE="${1:-linux}"
+# 3. Opción para compilar el APK directamente
+if [ "$ACTION" = "build-apk" ] || [ "$ACTION" = "apk" ]; then
+  echo "▶ Compilando APK Release de Slay..."
+  flutter build apk --release \
+    --android-skip-build-dependency-validation \
+    --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+    --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+    "${@:2}"
+  echo "✔ APK generado con éxito en: build/app/outputs/flutter-apk/app-release.apk"
+  ls -lh build/app/outputs/flutter-apk/app-release.apk 2>/dev/null || true
+  exit 0
+fi
+
+# 4. Opción para compilar el binario release de Linux desktop
+if [ "$ACTION" = "build-linux" ]; then
+  echo "▶ Compilando bundle Release de Linux..."
+  flutter build linux --release \
+    --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+    --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+    "${@:2}"
+  echo "✔ Bundle generado en: build/linux/x64/release/bundle/"
+  exit 0
+fi
+
+# 5. Opción para compilar e instalar en Linux Mint (~/.local/opt y Desktop)
+if [ "$ACTION" = "install-linux" ]; then
+  echo "▶ Compilando e instalando en Linux Mint..."
+  flutter build linux --release \
+    --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+    --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+    "${@:2}"
+  
+  OPT_DIR="$HOME/.local/opt/slay_flutter"
+  mkdir -p "$OPT_DIR"
+  [ -d "$OPT_DIR" ] && mv "$OPT_DIR" "${OPT_DIR}.bak" 2>/dev/null || true
+  cp -r build/linux/x64/release/bundle "$OPT_DIR"
+  [ -f "${OPT_DIR}.bak/icon.png" ] && cp "${OPT_DIR}.bak/icon.png" "$OPT_DIR/" || true
+  chmod +x "$OPT_DIR/slay_flutter"
+  rm -rf "${OPT_DIR}.bak"
+  
+  # Asegurar acceso directo en el Escritorio
+  DESKTOP_ENTRY="$HOME/.local/share/applications/slay-flutter.desktop"
+  if [ -f "$DESKTOP_ENTRY" ]; then
+    cp "$DESKTOP_ENTRY" "$HOME/Desktop/"
+    chmod +x "$HOME/Desktop/slay-flutter.desktop"
+    gio set -t string "$HOME/Desktop/slay-flutter.desktop" metadata::trusted true 2>/dev/null || true
+  fi
+  echo "✔ Slay instalado con éxito en $OPT_DIR y en ~/Desktop"
+  exit 0
+fi
+
+DEVICE="$ACTION"
 
 # Si se especificó 'android', detectar automáticamente el ID del dispositivo conectado
 if [ "$DEVICE" = "android" ]; then

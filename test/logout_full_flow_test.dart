@@ -16,6 +16,13 @@ import 'package:slay_flutter/data/sync/sync_state.dart';
 
 void main() {
   testWidgets('Simulate exact app router logout flow with HomeShell', (tester) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
     final authStreamCtrl = StreamController<AuthState>.broadcast();
     bool isLoggedIn = true;
 

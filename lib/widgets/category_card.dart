@@ -3,9 +3,14 @@ import '../core/theme/terminal_theme.dart';
 import '../data/models/category.dart';
 
 /// Tarjeta de categoría estilo terminal: panel con borde 1px, marcador
-/// cuadrado del color de la categoría y tipografía monoespaciada.
+/// cuadrado del color de la categoría y tipografía monoespaciada estructurada.
 class CategoryCard extends StatelessWidget {
-  const CategoryCard({super.key, required this.category, this.onTap, this.onLongPress});
+  const CategoryCard({
+    super.key,
+    required this.category,
+    this.onTap,
+    this.onLongPress,
+  });
 
   final Category category;
   final VoidCallback? onTap;
@@ -19,17 +24,21 @@ class CategoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = _parseColor(category.color);
+    final spacing = context.spacing;
+    final colors = context.colors;
+    final textTheme = context.textTheme;
+
     return Material(
-      color: TerminalTheme.panelOf(context),
+      color: colors.panel,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.zero,
-        side: BorderSide(color: TerminalTheme.lineOf(context)),
+        side: BorderSide(color: colors.line),
       ),
       child: InkWell(
         onTap: onTap,
         onLongPress: onLongPress,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: spacing.insetsLg,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -40,22 +49,21 @@ class CategoryCard extends StatelessWidget {
                 height: 14,
                 color: color,
               ),
-              const SizedBox(height: 12),
-              Text(category.name,
-                  style: TextStyle(
-                      fontFamily: TerminalTheme.monoFamily,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: TerminalTheme.fgOf(context)),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis),
-              const SizedBox(height: 4),
+              spacing.vGapMd,
+              Text(
+                category.name,
+                style: textTheme.titleMedium?.copyWith(
+                  color: colors.fg,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              spacing.vGapXs,
               Text(
                 '${category.taskCount} tareas',
-                style: TextStyle(
-                    fontFamily: TerminalTheme.monoFamily,
-                    fontSize: 12.5,
-                    color: TerminalTheme.mutedOf(context)),
+                style: textTheme.bodySmall?.copyWith(
+                  color: colors.muted,
+                ),
               ),
             ],
           ),

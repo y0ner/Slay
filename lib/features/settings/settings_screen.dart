@@ -19,26 +19,33 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeControllerProvider);
+    final colors = context.colors;
+    final spacing = context.spacing;
+    final textTheme = context.textTheme;
+
     return ListView(
-      padding: const EdgeInsets.fromLTRB(0, 32, 0, 96),
+      padding: EdgeInsets.fromLTRB(0, spacing.xxl, 0, spacing.xxxl * 2),
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Text('Ajustes',
-              style: Theme.of(context).textTheme.displaySmall),
+          padding: EdgeInsets.symmetric(horizontal: spacing.xl),
+          child: Text(
+            'Ajustes',
+            style: textTheme.displaySmall?.copyWith(color: colors.fg),
+          ),
         ),
-        const SizedBox(height: 24),
+        spacing.vGapXl,
 
         // ── Apariencia ───────────────────────────────────
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 4),
-          child: Text('APARIENCIA',
-              style: TextStyle(
-                  fontFamily: TerminalTheme.monoFamily,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.0,
-                  color: TerminalTheme.mutedOf(context))),
+          padding: EdgeInsets.fromLTRB(spacing.xl, spacing.sm, spacing.xl, spacing.xs),
+          child: Text(
+            'APARIENCIA',
+            style: textTheme.labelSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.0,
+              color: colors.muted,
+            ),
+          ),
         ),
         ListTile(
           leading: const Icon(Icons.brightness_6_outlined),
@@ -73,14 +80,15 @@ class SettingsScreen extends ConsumerWidget {
 
         // ── Organización ─────────────────────────────────
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 4),
-          child: Text('ORGANIZACIÓN',
-              style: TextStyle(
-                  fontFamily: TerminalTheme.monoFamily,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.0,
-                  color: TerminalTheme.mutedOf(context))),
+          padding: EdgeInsets.fromLTRB(spacing.xl, spacing.sm, spacing.xl, spacing.xs),
+          child: Text(
+            'ORGANIZACIÓN',
+            style: textTheme.labelSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.0,
+              color: colors.muted,
+            ),
+          ),
         ),
         ListTile(
           leading: const Icon(Icons.check_circle_outline),
@@ -104,14 +112,15 @@ class SettingsScreen extends ConsumerWidget {
 
         // ── Información ──────────────────────────────────
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 4),
-          child: Text('INFORMACIÓN',
-              style: TextStyle(
-                  fontFamily: TerminalTheme.monoFamily,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.0,
-                  color: TerminalTheme.mutedOf(context))),
+          padding: EdgeInsets.fromLTRB(spacing.xl, spacing.sm, spacing.xl, spacing.xs),
+          child: Text(
+            'INFORMACIÓN',
+            style: textTheme.labelSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.0,
+              color: colors.muted,
+            ),
+          ),
         ),
         ListTile(
           leading: const Icon(Icons.info_outline),

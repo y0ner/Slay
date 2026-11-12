@@ -4,7 +4,7 @@ publish_to: 'none'
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.6.0
+  sdk: ^3.8.0
 
 dependencies:
   flutter:
@@ -19,13 +19,15 @@ dependencies:
   riverpod_annotation: ^2.6.1
 
   # ── Modelos / serialización ──────────────────────────────
-  freezed_annotation: ^2.4.4
-  json_annotation: ^4.9.0
+  freezed_annotation: ^3.1.0
+  json_annotation: ^4.12.0
+  uuid: ^4.5.1
 
   # ── UI / routing ─────────────────────────────────────────
   go_router: ^14.6.2
   intl: ^0.19.0
   table_calendar: ^3.1.2
+  fl_chart: ^0.69.0
 
   # ── Persistencia local (tema, calendar view) ────────────
   shared_preferences: ^2.3.3
@@ -40,8 +42,8 @@ dependencies:
   connectivity_plus: ^6.1.0
 
   # ── DB local (modo offline) ──────────────────────────────
-  drift: ^2.20.0
-  drift_flutter: ^0.2.0
+  drift: ^2.35.3
+  drift_flutter: ^0.3.1
   path_provider: ^2.1.4
   path: ^1.9.0
 
@@ -66,16 +68,17 @@ dev_dependencies:
   # Generación de íconos de la app a partir de assets/icon/.
   flutter_launcher_icons: ^0.14.4
 
-  # Generadores de código
-  build_runner: ^2.4.13
-  freezed: ^2.5.7
-  json_serializable: ^6.8.0
+  # Generadores de código. El toolchain viejo (analyzer 7.x) no soporta
+  # Dart 3.13 y el build de Drift/Freezed quedaba colgado.
+  build_runner: ^2.17.1
+  freezed: ^4.0.3
+  json_serializable: ^6.15.2
 
   # Para el script de migración bin/migrate.dart
   # (http y csv ahora en dependencies porque bin/migrate.dart los importa)
 
   # Generadores de Drift
-  drift_dev: ^2.20.0
+  drift_dev: ^2.35.2
 
 flutter_launcher_icons:
   image_path: "assets/icon/icon_1024.png"

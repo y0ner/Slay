@@ -6,6 +6,14 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../features/about/about_screen.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/calendar/calendar_screen.dart';
+import '../../features/finance/domain/finance_transaction.dart';
+import '../../features/finance/presentation/finance_shell.dart';
+import '../../features/finance/presentation/screens/accounts_screen.dart';
+import '../../features/finance/presentation/screens/finance_section_overview_screen.dart';
+import '../../features/finance/presentation/screens/stats_screen.dart';
+import '../../features/finance/presentation/screens/total_stats_screen.dart';
+import '../../features/finance/presentation/screens/transaction_form_screen.dart';
+import '../../features/finance/presentation/screens/transactions_screen.dart';
 import '../../features/home/home_shell.dart';
 import '../../features/my_day/my_day_screen.dart';
 import '../../features/pomodoro/pomodoro_screen.dart';
@@ -102,6 +110,75 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             pageBuilder: (_, __) => const NoTransitionPage(child: SettingsScreen()),
           ),
         ],
+      ),
+
+      // ── Shell de Finanzas (fuera del shell de Slay) ────
+      // Tema oscuro propio, barra inferior de 4 pestañas y botón
+      // "Volver a Slay". Al no estar anidado en el ShellRoute de Slay,
+      // la barra de Mi Día/Tareas/etc. desaparece por completo.
+      ShellRoute(
+        builder: (context, state, child) => FinanceShell(
+          currentLocation: state.uri.path,
+          child: child,
+        ),
+        routes: [
+          GoRoute(
+            path: '/finance',
+            pageBuilder: (_, __) => const NoTransitionPage(
+              child: TransactionsScreen(),
+            ),
+          ),
+          GoRoute(
+            path: '/finance/transactions',
+            pageBuilder: (_, __) => const NoTransitionPage(
+              child: TransactionsScreen(),
+            ),
+          ),
+          GoRoute(
+            path: '/finance/stats',
+            pageBuilder: (_, __) => const NoTransitionPage(
+              child: StatsScreen(),
+            ),
+          ),
+          GoRoute(
+            path: '/finance/accounts',
+            pageBuilder: (_, __) => const NoTransitionPage(
+              child: AccountsScreen(),
+            ),
+          ),
+          GoRoute(
+            path: '/finance/more',
+            pageBuilder: (_, __) => const NoTransitionPage(
+              child: FinanceSectionOverviewScreen(
+                section: FinanceSection.more,
+              ),
+            ),
+          ),
+        ],
+      ),
+
+      // Formulario de transacción: pantalla completa, fuera del shell
+      // para que el teclado numérico y el header propios no compartan
+      // espacio con la barra de 4 pestañas. Soporta alta y edición.
+      GoRoute(
+        path: '/finance/transactions/new',
+        builder: (_, state) => TransactionFormScreen(
+          initialTransaction: state.extra as FinanceTransaction?,
+        ),
+      ),
+      GoRoute(
+        path: '/finance/transactions/:id/edit',
+        builder: (_, state) => TransactionFormScreen(
+          transactionId: state.pathParameters['id'],
+          initialTransaction: state.extra as FinanceTransaction?,
+        ),
+      ),
+
+      // Estadísticas totales: pantalla completa, fuera del shell, con su
+      // propio botón de retorno a Cuentas.
+      GoRoute(
+        path: '/finance/stats/total',
+        builder: (_, __) => const TotalStatsScreen(),
       ),
 
       // ── Pantallas modales (fuera del shell) ────────────
