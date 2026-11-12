@@ -1,4 +1,12 @@
-# Slay · Flutter
+<div align="center">
+
+![Slay Banner](https://capsule-render.vercel.app/api?type=waving&color=1e293b&height=250&section=header&text=Slay&fontSize=80&fontColor=ffffff&animation=fadeIn&fontAlignY=35&desc=Gesti%C3%B3n%20de%20tareas%20con%20Flutter%2C%20Supabase%20y%20modo%20offline&descAlignY=55&descSize=20)
+
+[![Estado del Proyecto](https://img.shields.io/badge/Estado-Activo-success?style=for-the-badge)](https://github.com/y0ner/slay-flutter)
+[![Mantenimiento](https://img.shields.io/badge/Mantenimiento-Continuo-blue?style=for-the-badge)](https://github.com/y0ner/slay-flutter)
+[![Stack](https://img.shields.io/badge/Stack-Flutter%20%C2%B7%20Supabase-orange?style=for-the-badge)](https://github.com/y0ner/slay-flutter)
+
+</div>
 
 Aplicación de gestión de tareas diarias, construida con **Flutter** y respaldada por **Supabase** (Postgres + Auth + Realtime).
 
@@ -268,3 +276,9 @@ Tipos de rama: `fix/`, `feat/`, `chore/`, `docs/`.
 - [ ] Tema personalizado por categoría (color de fondo dinámico)
 - [ ] Notificaciones en Windows
 - [ ] PWA/Web
+
+---
+
+<div align="center">
+  <i>Desarrollado y mantenido con estándares de calidad técnica por <a href="https://github.com/y0ner">y0ner</a></i>
+</div>
