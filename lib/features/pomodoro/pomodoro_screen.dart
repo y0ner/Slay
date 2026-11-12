@@ -282,9 +282,11 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
       intervalCount: _intervals,
       breakMinutes: _breakMinutes,
     );
-    return ListView(
+    return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 96),
-      children: [
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
         Row(
           children: [
             Text('Foco', style: Theme.of(context).textTheme.displaySmall),
@@ -443,8 +445,9 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
           ),
         ),
       ],
-    );
-  }
+    ),
+  );
+}
 
   // ── Stage 3: run ──────────────────────────────────────────
 

@@ -1,83 +1,91 @@
 import 'package:flutter/material.dart';
 
-/// Paleta oficial del módulo de Finanzas (sección 3 de la guía).
+import '../../../../core/theme/terminal_theme.dart';
+
+/// Paleta oficial del módulo de Finanzas adaptada al diseño "Terminal Cálida" de Slay.
 ///
-/// Es un mundo visual independiente del tema "terminal cálida" de Slay:
-/// fondo carbón, paneles grafito, azul eléctrico para ingresos y rojo
-/// coral para gastos. Solo se maneja COP, así que no hay colores por
-/// divisa.
+/// Combina la arquitectura visual de finanzas con los tokens canónicos de Slay:
+/// - Fondo terminal templado (#17110D) y paneles cálidos (#1F1813).
+/// - Bordes de 1px (#382B21) y esquinas puramente cuadradas (cero redondeo).
+/// - Tipografía GeistMono para el cuerpo y GeistPixel para titulares y saldos grandes.
+/// - Acento naranja quemado (#FC784B), verde terminal para ingresos (#6FBF7D) y
+///   rojo coral para gastos (#F2758C).
 class FinanceColors {
-  // Fondos y Superficies
-  static const Color background = Color(0xFF1B1C20);
-  static const Color card = Color(0xFF26292E);
-  static const Color cardSubtle = Color(0xFF212328);
-  static const Color divider = Color(0xFF34383F);
+  // Fondos y Superficies (Terminal Cálida de Slay)
+  static const Color background = TerminalTheme.nightBg;      // 0xFF17110D
+  static const Color card = TerminalTheme.nightPanel;          // 0xFF1F1813
+  static const Color cardSubtle = Color(0xFF261D17);          // Panel secundario cálido
+  static const Color cardBorder = TerminalTheme.nightLine;    // 0xFF382B21 (Borde canónico Slay)
+  static const Color divider = TerminalTheme.nightLine;        // 0xFF382B21
 
   // Tipografía
-  static const Color textPrimary = Color(0xFFFFFFFF);
-  static const Color textSecondary = Color(0xFF8E929B);
-  static const Color textMuted = Color(0xFF5D616A);
+  static const Color textPrimary = TerminalTheme.nightFg;      // 0xFFF3E7DB
+  static const Color textSecondary = TerminalTheme.nightMuted;  // 0xFFAD9483
+  static const Color textMuted = Color(0xFF7A6152);            // Atenuado cálido
 
-  // Colores Financieros Semánticos
-  static const Color income = Color(0xFF3B82F6);
-  static const Color expense = Color(0xFFFA5252);
-  static const Color balanceNeutral = Color(0xFFF3F4F6);
+  // Colores Financieros Semánticos (Paleta Terminal)
+  static const Color income = TerminalTheme.nightOk;           // 0xFF6FBF7D (Verde terminal ingresos)
+  static const Color expense = TerminalTheme.nightHeart;       // 0xFFF2758C (Coral / Rojo terminal gastos)
+  static const Color balanceNeutral = TerminalTheme.nightFg;   // 0xFFF3E7DB
 
   // Botones y Acentos
-  static const Color buttonPrimary = Color(0xFFFA5252);
-  static const Color buttonIncome = Color(0xFF3B82F6);
-  static const Color buttonSecondary = Color(0xFF383C44);
-  static const Color fab = Color(0xFFFA5252);
+  static const Color buttonPrimary = TerminalTheme.nightHeart;
+  static const Color buttonIncome = TerminalTheme.nightOk;
+  static const Color buttonSecondary = Color(0xFF2E231B);
+  static const Color fab = TerminalTheme.nightAccent;          // 0xFFFC784B (Naranja emblemático Slay)
 
   // Paleta de Gráficas y Badges de Categoría
-  static const Color chartCoral = Color(0xFFFA5252);
-  static const Color chartOrange = Color(0xFFFB923C);
-  static const Color chartYellow = Color(0xFFFACC15);
-  static const Color chartBrightYellow = Color(0xFFEAB308);
-  static const Color chartLime = Color(0xFF84CC16);
-  static const Color chartTeal = Color(0xFF14B8A6);
-  static const Color chartPurple = Color(0xFFA855F7);
-  static const Color chartCyan = Color(0xFF06B6D4);
+  static const Color chartCoral = TerminalTheme.nightHeart;    // #1 Mayor gasto
+  static const Color chartOrange = TerminalTheme.nightAccent;  // #2
+  static const Color chartYellow = TerminalTheme.nightBuilding;// #3 (0xFFD9A441)
+  static const Color chartBrightYellow = Color(0xFFEAB308);    // #4
+  static const Color chartLime = TerminalTheme.nightOk;        // #5 (0xFF6FBF7D)
+  static const Color chartTeal = Color(0xFF2DD4BF);            // #6
+  static const Color chartPurple = Color(0xFFA855F7);          // #7
+  static const Color chartCyan = Color(0xFF38BDF8);            // #8
 }
 
-/// Escala tipográfica compartida por las pantallas de Finanzas.
-///
-/// Los montos usan cifras tabulares para que las columnas de saldos no
-/// "bailen" al cambiar de dígito.
+/// Escala tipográfica en monoespaciado y pixel font oficial de Slay.
 class FinanceTextStyles {
   FinanceTextStyles._();
 
   static const TextStyle screenTitle = TextStyle(
+    fontFamily: TerminalTheme.pixelFamily,
     fontSize: 22,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w400,
     color: FinanceColors.textPrimary,
     letterSpacing: -0.2,
   );
 
   static const TextStyle sectionTitle = TextStyle(
+    fontFamily: TerminalTheme.pixelFamily,
     fontSize: 16,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w400,
     color: FinanceColors.textPrimary,
   );
 
   static const TextStyle body = TextStyle(
+    fontFamily: TerminalTheme.monoFamily,
     fontSize: 14,
-    height: 1.4,
+    height: 1.5,
     color: FinanceColors.textPrimary,
   );
 
   static const TextStyle caption = TextStyle(
+    fontFamily: TerminalTheme.monoFamily,
     fontSize: 12,
     height: 1.35,
     color: FinanceColors.textSecondary,
   );
 
   static const TextStyle muted = TextStyle(
+    fontFamily: TerminalTheme.monoFamily,
     fontSize: 11,
     color: FinanceColors.textMuted,
   );
 
   static const TextStyle amount = TextStyle(
+    fontFamily: TerminalTheme.monoFamily,
     fontSize: 14,
     fontWeight: FontWeight.w600,
     color: FinanceColors.textPrimary,
@@ -85,42 +93,44 @@ class FinanceTextStyles {
   );
 
   static const TextStyle amountLarge = TextStyle(
+    fontFamily: TerminalTheme.pixelFamily,
     fontSize: 22,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w400,
     color: FinanceColors.textPrimary,
     letterSpacing: -0.4,
     fontFeatures: [FontFeature.tabularFigures()],
   );
 
   static const TextStyle metricLabel = TextStyle(
+    fontFamily: TerminalTheme.monoFamily,
     fontSize: 11,
-    fontWeight: FontWeight.w500,
+    fontWeight: FontWeight.w600,
     color: FinanceColors.textSecondary,
     letterSpacing: 0.2,
   );
 }
 
-/// Tema oscuro inmersivo que se monta al entrar a `/finance`.
-///
-/// `FinanceShell` lo aplica con un `Theme` local, por lo que al volver a
-/// Slay el tema original queda intacto.
+/// Tema terminal integrado para el módulo `/finance`.
 class FinanceTheme {
   FinanceTheme._();
+
+  static const String monoFamily = TerminalTheme.monoFamily;
+  static const String pixelFamily = TerminalTheme.pixelFamily;
 
   static final ColorScheme _scheme = ColorScheme(
     brightness: Brightness.dark,
     primary: FinanceColors.income,
-    onPrimary: Colors.white,
+    onPrimary: FinanceColors.background,
     primaryContainer: FinanceColors.cardSubtle,
     onPrimaryContainer: FinanceColors.textPrimary,
     secondary: FinanceColors.expense,
-    onSecondary: Colors.white,
+    onSecondary: FinanceColors.background,
     secondaryContainer: FinanceColors.cardSubtle,
     onSecondaryContainer: FinanceColors.textPrimary,
-    tertiary: FinanceColors.chartTeal,
-    onTertiary: Colors.white,
+    tertiary: TerminalTheme.nightAccent,
+    onTertiary: FinanceColors.background,
     error: FinanceColors.expense,
-    onError: Colors.white,
+    onError: FinanceColors.background,
     surface: FinanceColors.card,
     onSurface: FinanceColors.textPrimary,
     surfaceContainerHighest: FinanceColors.cardSubtle,
@@ -142,7 +152,7 @@ class FinanceTheme {
     labelSmall: FinanceTextStyles.muted,
   );
 
-  /// Tema singleton: `FinanceShell` lo aplica en cada montaje.
+  /// Tema singleton para `FinanceShell`.
   static final ThemeData dark = _buildDark();
 
   static ThemeData _buildDark() {
@@ -151,26 +161,37 @@ class FinanceTheme {
       brightness: Brightness.dark,
       colorScheme: _scheme,
       scaffoldBackgroundColor: FinanceColors.background,
+      extensions: const [
+        SlayColors.dark,
+        SlaySpacing.defaultSpacing,
+        SlayMotion.defaultMotion,
+      ],
+      fontFamily: TerminalTheme.monoFamily,
       textTheme: _textTheme,
       appBarTheme: const AppBarTheme(
         backgroundColor: FinanceColors.background,
         foregroundColor: FinanceColors.textPrimary,
         elevation: 0,
         centerTitle: false,
+        titleTextStyle: TextStyle(
+          fontFamily: TerminalTheme.pixelFamily,
+          fontSize: 18,
+          color: FinanceColors.textPrimary,
+        ),
       ),
       cardTheme: CardThemeData(
         color: FinanceColors.card,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: FinanceColors.divider, width: 0.5),
+          borderRadius: BorderRadius.zero,
+          side: const BorderSide(color: FinanceColors.divider, width: 1),
         ),
       ),
       dividerTheme: const DividerThemeData(
         color: FinanceColors.divider,
-        thickness: 0.5,
-        space: 0.5,
+        thickness: 1,
+        space: 1,
       ),
       iconTheme: const IconThemeData(color: FinanceColors.textSecondary),
       filledButtonTheme: FilledButtonThemeData(
@@ -178,26 +199,39 @@ class FinanceTheme {
           backgroundColor: FinanceColors.buttonPrimary,
           foregroundColor: Colors.white,
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.zero,
           ),
-          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+          textStyle: const TextStyle(
+            fontFamily: TerminalTheme.monoFamily,
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: FinanceColors.textPrimary,
-          side: const BorderSide(color: FinanceColors.divider),
+          side: const BorderSide(color: FinanceColors.divider, width: 1),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.zero,
+          ),
+          textStyle: const TextStyle(
+            fontFamily: TerminalTheme.monoFamily,
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: FinanceColors.textSecondary,
-          textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          textStyle: const TextStyle(
+            fontFamily: TerminalTheme.monoFamily,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -207,21 +241,21 @@ class FinanceTheme {
           horizontal: 14,
           vertical: 14,
         ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: FinanceColors.divider),
+        border: const OutlineInputBorder(
+          borderRadius: BorderRadius.zero,
+          borderSide: BorderSide(color: FinanceColors.divider, width: 1),
         ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: FinanceColors.divider),
+        enabledBorder: const OutlineInputBorder(
+          borderRadius: BorderRadius.zero,
+          borderSide: BorderSide(color: FinanceColors.divider, width: 1),
         ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: FinanceColors.income, width: 1.2),
+        focusedBorder: const OutlineInputBorder(
+          borderRadius: BorderRadius.zero,
+          borderSide: BorderSide(color: FinanceColors.income, width: 1.2),
         ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: FinanceColors.expense),
+        errorBorder: const OutlineInputBorder(
+          borderRadius: BorderRadius.zero,
+          borderSide: BorderSide(color: FinanceColors.expense, width: 1),
         ),
         hintStyle: FinanceTextStyles.caption,
         labelStyle: FinanceTextStyles.caption,
@@ -231,15 +265,15 @@ class FinanceTheme {
         modalBackgroundColor: FinanceColors.card,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          borderRadius: BorderRadius.vertical(top: Radius.zero),
         ),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: FinanceColors.card,
         elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: FinanceColors.divider, width: 0.5),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.zero,
+          side: BorderSide(color: FinanceColors.divider, width: 1),
         ),
         titleTextStyle: FinanceTextStyles.sectionTitle,
         contentTextStyle: FinanceTextStyles.body,
@@ -248,25 +282,29 @@ class FinanceTheme {
         backgroundColor: FinanceColors.card,
         headerBackgroundColor: FinanceColors.cardSubtle,
         headerForegroundColor: FinanceColors.textPrimary,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.zero,
+          side: BorderSide(color: FinanceColors.divider, width: 1),
+        ),
         dayForegroundColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) return Colors.white;
           return FinanceColors.textPrimary;
         }),
         dayBackgroundColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return FinanceColors.chartTeal;
+            return TerminalTheme.nightAccent;
           }
           return Colors.transparent;
         }),
         todayForegroundColor: const WidgetStatePropertyAll(
-          FinanceColors.chartTeal,
+          TerminalTheme.nightAccent,
         ),
         yearForegroundColor: const WidgetStatePropertyAll(
           FinanceColors.textPrimary,
         ),
         yearBackgroundColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return FinanceColors.chartTeal;
+            return TerminalTheme.nightAccent;
           }
           return Colors.transparent;
         }),
@@ -275,9 +313,9 @@ class FinanceTheme {
         backgroundColor: FinanceColors.cardSubtle,
         contentTextStyle: FinanceTextStyles.body,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: FinanceColors.divider, width: 0.5),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.zero,
+          side: BorderSide(color: FinanceColors.divider, width: 1),
         ),
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(

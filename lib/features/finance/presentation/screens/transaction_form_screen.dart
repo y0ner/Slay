@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -22,9 +23,16 @@ enum _KeypadTarget { amount, fee }
 /// Es el corazón operativo de la Capa 2: selector Ingreso/Gasto/
 /// Transferencia, fecha, importe con teclado propio, categoría, cuentas,
 /// nota/etiqueta/descripción y persistencia atómica en Drift a través de
-/// [FinanceTransactionRepository].
+/// [FinanceTransactionRepository]. Soporta tanto creación como edición.
 class TransactionFormScreen extends ConsumerStatefulWidget {
-  const TransactionFormScreen({super.key});
+  const TransactionFormScreen({
+    super.key,
+    this.initialTransaction,
+    this.transactionId,
+  });
+
+  final FinanceTransaction? initialTransaction;
+  final String? transactionId;
 
   @override
   ConsumerState<TransactionFormScreen> createState() =>
@@ -35,6 +43,9 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
   final _noteController = TextEditingController();
   final _tagController = TextEditingController();
   final _descriptionController = TextEditingController();
+
+  String? _editingTransactionId;
+  bool get _isEditing => _editingTransactionId != null;
 
   FinanceTransactionType _type = FinanceTransactionType.expense;
   DateTime _date = DateTime.now();
@@ -49,11 +60,102 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
   String? _error;
 
   @override
+  void initState() {
+    super.initState();
+    _keypadOpen = widget.initialTransaction == null && widget.transactionId == null;
+    HardwareKeyboard.instance.addHandler(_handleGlobalKey);
+    if (widget.initialTransaction != null) {
+      _initFromTransaction(widget.initialTransaction!);
+    } else if (widget.transactionId != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _loadTransactionById(widget.transactionId!);
+      });
+    }
+  }
+
+  void _initFromTransaction(FinanceTransaction tx) {
+    _editingTransactionId = tx.id;
+    _type = tx.type;
+    _date = tx.date;
+    _amount = _formatAmountValue(tx.amount);
+    _fee = tx.fee > 0 ? _formatAmountValue(tx.fee) : '';
+    _categoryId = tx.categoryId;
+    _accountId = tx.accountId;
+    _toAccountId = tx.toAccountId;
+    _noteController.text = tx.note ?? '';
+    _tagController.text = tx.tag ?? '';
+    _descriptionController.text = tx.description ?? '';
+  }
+
+  static String _formatAmountValue(double val) {
+    if (val == val.truncateToDouble()) {
+      return val.toInt().toString();
+    }
+    return val.toStringAsFixed(2);
+  }
+
+  Future<void> _loadTransactionById(String id) async {
+    final tx = await ref.read(financeTransactionRepositoryProvider).getById(id);
+    if (tx != null && mounted) {
+      setState(() {
+        _initFromTransaction(tx);
+      });
+    }
+  }
+
+  @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_handleGlobalKey);
     _noteController.dispose();
     _tagController.dispose();
     _descriptionController.dispose();
     super.dispose();
+  }
+
+  bool _handleGlobalKey(KeyEvent event) {
+    if (!mounted) return false;
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) return false;
+    final primary = FocusManager.instance.primaryFocus;
+    if (primary != null && primary.context?.widget is EditableText) {
+      return false;
+    }
+    if (!_keypadOpen) {
+      String? digit;
+      final key = event.logicalKey;
+      if (key == LogicalKeyboardKey.digit0 || key == LogicalKeyboardKey.numpad0) {
+        digit = '0';
+      } else if (key == LogicalKeyboardKey.digit1 || key == LogicalKeyboardKey.numpad1) {
+        digit = '1';
+      } else if (key == LogicalKeyboardKey.digit2 || key == LogicalKeyboardKey.numpad2) {
+        digit = '2';
+      } else if (key == LogicalKeyboardKey.digit3 || key == LogicalKeyboardKey.numpad3) {
+        digit = '3';
+      } else if (key == LogicalKeyboardKey.digit4 || key == LogicalKeyboardKey.numpad4) {
+        digit = '4';
+      } else if (key == LogicalKeyboardKey.digit5 || key == LogicalKeyboardKey.numpad5) {
+        digit = '5';
+      } else if (key == LogicalKeyboardKey.digit6 || key == LogicalKeyboardKey.numpad6) {
+        digit = '6';
+      } else if (key == LogicalKeyboardKey.digit7 || key == LogicalKeyboardKey.numpad7) {
+        digit = '7';
+      } else if (key == LogicalKeyboardKey.digit8 || key == LogicalKeyboardKey.numpad8) {
+        digit = '8';
+      } else if (key == LogicalKeyboardKey.digit9 || key == LogicalKeyboardKey.numpad9) {
+        digit = '9';
+      } else if (event.character != null && RegExp(r'^[0-9]$').hasMatch(event.character!)) {
+        digit = event.character;
+      }
+      if (digit != null) {
+        setState(() {
+          _keypadTarget = _KeypadTarget.amount;
+          _keypadOpen = true;
+          _amount = digit!;
+          _error = null;
+        });
+        return true;
+      }
+    }
+    return false;
   }
 
   Color get _accentColor => switch (_type) {
@@ -66,11 +168,20 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
       ? FinanceColors.background
       : Colors.white;
 
-  String get _title => switch (_type) {
-    FinanceTransactionType.income => 'Nuevo ingreso',
-    FinanceTransactionType.expense => 'Nuevo gasto',
-    FinanceTransactionType.transfer => 'Nueva transferencia',
-  };
+  String get _title {
+    if (_isEditing) {
+      return switch (_type) {
+        FinanceTransactionType.income => 'Editar ingreso',
+        FinanceTransactionType.expense => 'Editar gasto',
+        FinanceTransactionType.transfer => 'Editar transferencia',
+      };
+    }
+    return switch (_type) {
+      FinanceTransactionType.income => 'Nuevo ingreso',
+      FinanceTransactionType.expense => 'Nuevo gasto',
+      FinanceTransactionType.transfer => 'Nueva transferencia',
+    };
+  }
 
   FinanceCategoryType get _requiredCategoryType =>
       _type == FinanceTransactionType.income
@@ -99,7 +210,19 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
         body: SafeArea(
           child: Column(
             children: [
-              _FormHeader(title: _title, onBack: _close),
+              _FormHeader(
+                title: _title,
+                onBack: _close,
+                trailing: _isEditing
+                    ? IconButton(
+                        key: const ValueKey('finance_form_delete'),
+                        onPressed: _saving ? null : _confirmDeleteCurrent,
+                        icon: const Icon(Icons.delete_outline, size: 22),
+                        color: FinanceColors.expense,
+                        tooltip: 'Eliminar movimiento',
+                      )
+                    : null,
+              ),
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
@@ -239,14 +362,12 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
       decoration: BoxDecoration(
         color: FinanceColors.cardSubtle,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.zero,
         border: Border.all(
           color: _keypadOpen && _keypadTarget == _KeypadTarget.amount
               ? _accentColor
-              : FinanceColors.divider,
-          width: _keypadOpen && _keypadTarget == _KeypadTarget.amount
-              ? 1.2
-              : 0.5,
+              : FinanceColors.cardBorder,
+          width: 1,
         ),
       ),
       child: Column(
@@ -263,7 +384,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
           InkWell(
             key: const ValueKey('finance_amount_field'),
             onTap: () => _openKeypad(_KeypadTarget.amount),
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.zero,
             child: Row(
               children: [
                 Text(
@@ -416,6 +537,54 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
     required String? toAccountId,
     required FinanceCategory? category,
   }) {
+    if (_isEditing) {
+      return Row(
+        children: [
+          Expanded(
+            child: FilledButton(
+              key: const ValueKey('finance_save'),
+              onPressed: _saving
+                  ? null
+                  : () => _submit(
+                      closeAfter: true,
+                      accountId: accountId,
+                      toAccountId: toAccountId,
+                      category: category,
+                    ),
+              style: FilledButton.styleFrom(
+                backgroundColor: _accentColor,
+                foregroundColor: _accentForeground,
+                minimumSize: const Size.fromHeight(50),
+              ),
+              child: _saving
+                  ? SizedBox(
+                      width: 17,
+                      height: 17,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: _accentForeground,
+                      ),
+                    )
+                  : const Text('Actualizar'),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: OutlinedButton(
+              key: const ValueKey('finance_delete_btn'),
+              onPressed: _saving ? null : _confirmDeleteCurrent,
+              style: OutlinedButton.styleFrom(
+                side: const BorderSide(color: FinanceColors.expense, width: 1),
+                foregroundColor: FinanceColors.expense,
+                minimumSize: const Size.fromHeight(50),
+              ),
+              child: const Text('Eliminar'),
+            ),
+          ),
+        ],
+      );
+    }
+
     return Row(
       children: [
         Expanded(
@@ -703,6 +872,35 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
     });
 
     try {
+      if (_isEditing) {
+        await ref
+            .read(financeTransactionRepositoryProvider)
+            .updateTransaction(
+              id: _editingTransactionId!,
+              type: _type,
+              amount: amount,
+              fee: fee,
+              accountId: accountId!,
+              toAccountId: _type == FinanceTransactionType.transfer
+                  ? toAccountId
+                  : null,
+              categoryId: _type == FinanceTransactionType.transfer
+                  ? null
+                  : category?.id,
+              date: _date,
+              note: _nullIfEmpty(_noteController.text),
+              description: _nullIfEmpty(_descriptionController.text),
+              tag: _nullIfEmpty(_tagController.text),
+            );
+
+        if (!mounted) return;
+        _close();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Movimiento actualizado')),
+        );
+        return;
+      }
+
       await ref
           .read(financeTransactionRepositoryProvider)
           .createTransaction(
@@ -754,6 +952,66 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
       setState(() {
         _saving = false;
         _error = 'No se pudo guardar el movimiento. Intenta de nuevo.';
+      });
+    }
+  }
+
+  Future<void> _confirmDeleteCurrent() async {
+    if (!_isEditing) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        backgroundColor: FinanceColors.card,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.zero,
+          side: BorderSide(color: FinanceColors.cardBorder, width: 1),
+        ),
+        title: const Text(
+          'Eliminar movimiento',
+          style: FinanceTextStyles.sectionTitle,
+        ),
+        content: const Text(
+          '¿Estás seguro de que deseas eliminar este movimiento? Se recalcularán los saldos de tus cuentas.',
+          style: FinanceTextStyles.body,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: FinanceColors.expense,
+              foregroundColor: Colors.white,
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.zero,
+              ),
+            ),
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _saving = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref
+          .read(financeTransactionRepositoryProvider)
+          .deleteTransaction(_editingTransactionId!);
+      if (!mounted) return;
+      _close();
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Movimiento eliminado')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = 'Error al eliminar el movimiento: $e';
       });
     }
   }
@@ -811,10 +1069,15 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
 }
 
 class _FormHeader extends StatelessWidget {
-  const _FormHeader({required this.title, required this.onBack});
+  const _FormHeader({
+    required this.title,
+    required this.onBack,
+    this.trailing,
+  });
 
   final String title;
   final VoidCallback onBack;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -823,7 +1086,7 @@ class _FormHeader extends StatelessWidget {
       decoration: const BoxDecoration(
         color: FinanceColors.background,
         border: Border(
-          bottom: BorderSide(color: FinanceColors.divider, width: 0.5),
+          bottom: BorderSide(color: FinanceColors.cardBorder, width: 1),
         ),
       ),
       child: Row(
@@ -841,10 +1104,11 @@ class _FormHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title, style: FinanceTextStyles.screenTitle),
-                Text('COP · Peso colombiano', style: FinanceTextStyles.muted),
+                const Text('COP · Peso colombiano', style: FinanceTextStyles.muted),
               ],
             ),
           ),
+          if (trailing != null) trailing!,
         ],
       ),
     );
@@ -871,7 +1135,7 @@ class _TypePill extends StatelessWidget {
       color: selected
           ? accent.withValues(alpha: 0.13)
           : FinanceColors.cardSubtle,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.zero,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -880,10 +1144,10 @@ class _TypePill extends StatelessWidget {
           height: 42,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.zero,
             border: Border.all(
-              color: selected ? accent : FinanceColors.divider,
-              width: selected ? 1.2 : 0.5,
+              color: selected ? accent : FinanceColors.cardBorder,
+              width: 1,
             ),
           ),
           child: Text(
@@ -891,6 +1155,7 @@ class _TypePill extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
+              fontFamily: FinanceTheme.monoFamily,
               fontSize: 12,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
               color: selected ? accent : FinanceColors.textSecondary,
@@ -922,15 +1187,15 @@ class _FormFieldRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: FinanceColors.cardSubtle,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.zero,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: FinanceColors.divider, width: 0.5),
+            borderRadius: BorderRadius.zero,
+            border: Border.all(color: FinanceColors.cardBorder, width: 1),
           ),
           child: Row(
             children: [
@@ -1033,10 +1298,10 @@ class _ErrorBanner extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: FinanceColors.expense.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.zero,
         border: Border.all(
           color: FinanceColors.expense.withValues(alpha: 0.45),
-          width: 0.5,
+          width: 1,
         ),
       ),
       child: Row(

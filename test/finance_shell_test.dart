@@ -165,8 +165,8 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('Finanzas'), findsOneWidget);
-    expect(find.byType(NavigationDestination), findsNWidgets(6));
+    expect(find.text('Finanzas', skipOffstage: false), findsOneWidget);
+    expect(find.text('Ajustes', skipOffstage: false), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

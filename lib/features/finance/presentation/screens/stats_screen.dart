@@ -373,8 +373,8 @@ class _StatsPeriodHeader extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
               decoration: BoxDecoration(
                 color: FinanceColors.cardSubtle,
-                borderRadius: BorderRadius.circular(9),
-                border: Border.all(color: FinanceColors.divider, width: 0.5),
+                borderRadius: BorderRadius.zero,
+                border: Border.all(color: FinanceColors.cardBorder, width: 1),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -422,8 +422,8 @@ class _StatsModeTabs extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
       decoration: BoxDecoration(
         color: FinanceColors.cardSubtle,
-        borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: FinanceColors.divider, width: 0.5),
+        borderRadius: BorderRadius.zero,
+        border: Border.all(color: FinanceColors.cardBorder, width: 1),
       ),
       clipBehavior: Clip.antiAlias,
       child: Row(
@@ -513,7 +513,7 @@ class _StatsModeTab extends StatelessWidget {
                 height: 2.5,
                 decoration: BoxDecoration(
                   color: selected ? color : Colors.transparent,
-                  borderRadius: BorderRadius.circular(2),
+                  borderRadius: BorderRadius.zero,
                 ),
               ),
             ],
@@ -635,8 +635,8 @@ class _PieCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(8, 12, 8, 4),
       decoration: BoxDecoration(
         color: FinanceColors.cardSubtle,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: FinanceColors.divider, width: 0.5),
+        borderRadius: BorderRadius.zero,
+        border: Border.all(color: FinanceColors.cardBorder, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -888,8 +888,8 @@ class _CategoryList extends StatelessWidget {
       key: const Key('stats_category_list'),
       decoration: BoxDecoration(
         color: FinanceColors.card,
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: FinanceColors.divider, width: 0.5),
+        borderRadius: BorderRadius.zero,
+        border: Border.all(color: FinanceColors.cardBorder, width: 1),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -934,7 +934,7 @@ class _CategoryRow extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: slice.color,
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.zero,
             ),
             child: Text(
               '$percentage%',
@@ -953,7 +953,7 @@ class _CategoryRow extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: slice.color.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.zero,
             ),
             child: Text(
               slice.icon,
@@ -1067,36 +1067,18 @@ List<_CategorySlice> _buildSlices({
   }
   raw.sort((a, b) => b.amount.compareTo(a.amount));
 
-  final grouped = <_RawCategoryAmount>[];
-  if (raw.length <= 6) {
-    grouped.addAll(raw);
-  } else {
-    grouped.addAll(raw.take(5));
-    final otherAmount = raw
-        .skip(5)
-        .fold<double>(0, (sum, item) => sum + item.amount);
-    grouped.add(
-      _RawCategoryAmount(
-        id: '__other__',
-        name: 'Otros',
-        icon: '…',
-        amount: otherAmount,
-      ),
-    );
-  }
-
-  final total = grouped.fold<double>(0, (sum, item) => sum + item.amount);
+  final total = raw.fold<double>(0, (sum, item) => sum + item.amount);
   if (total <= 0) return const [];
 
   return List.unmodifiable([
-    for (var index = 0; index < grouped.length; index++)
+    for (var index = 0; index < raw.length; index++)
       _CategorySlice(
-        id: grouped[index].id,
-        name: grouped[index].name,
-        icon: grouped[index].icon,
-        amount: grouped[index].amount,
+        id: raw[index].id,
+        name: raw[index].name,
+        icon: raw[index].icon,
+        amount: raw[index].amount,
         color: _statsPalette[index % _statsPalette.length],
-        percentage: grouped[index].amount / total * 100,
+        percentage: raw[index].amount / total * 100,
       ),
   ]);
 }

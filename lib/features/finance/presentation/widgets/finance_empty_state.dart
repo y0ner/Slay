@@ -28,8 +28,8 @@ class FinanceEmptyState extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 30),
       decoration: BoxDecoration(
         color: FinanceColors.cardSubtle,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: FinanceColors.divider, width: 0.5),
+        borderRadius: BorderRadius.zero,
+        border: Border.all(color: FinanceColors.cardBorder, width: 1),
       ),
       child: Column(
         children: [

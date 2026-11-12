@@ -445,10 +445,11 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      children: [
-        const SizedBox(height: 200),
-        Center(
+    return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      child: Padding(
+        padding: const EdgeInsets.only(top: 180),
+        child: Center(
           child: Column(
             children: [
               // Salida de consola vacía: prompt + mensaje.
@@ -472,7 +473,7 @@ class _EmptyState extends StatelessWidget {
             ],
           ),
         ),
-      ],
+      ),
     );
   }
 }

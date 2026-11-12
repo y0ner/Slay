@@ -9,6 +9,8 @@
 #   ./run.sh android          (Ejecuta en dispositivo Android conectado)
 #   ./run.sh windows          (Ejecuta en Windows si aplica)
 #   ./run.sh build-apk        (Compila el APK release para celular con Supabase)
+#   ./run.sh build-linux      (Compila el bundle Release para Linux desktop)
+#   ./run.sh install-linux    (Compila e instala en ~/.local/opt/slay_flutter y Escritorio)
 #   ./run.sh test             (Ejecuta pruebas unitarias)
 #   ./run.sh analyze          (Ejecuta análisis estático con linter)
 # ─────────────────────────────────────────────────────────────
@@ -68,6 +70,44 @@ if [ "$ACTION" = "build-apk" ] || [ "$ACTION" = "apk" ]; then
     "${@:2}"
   echo "✔ APK generado con éxito en: build/app/outputs/flutter-apk/app-release.apk"
   ls -lh build/app/outputs/flutter-apk/app-release.apk 2>/dev/null || true
+  exit 0
+fi
+
+# 4. Opción para compilar el binario release de Linux desktop
+if [ "$ACTION" = "build-linux" ]; then
+  echo "▶ Compilando bundle Release de Linux..."
+  flutter build linux --release \
+    --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+    --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+    "${@:2}"
+  echo "✔ Bundle generado en: build/linux/x64/release/bundle/"
+  exit 0
+fi
+
+# 5. Opción para compilar e instalar en Linux Mint (~/.local/opt y Desktop)
+if [ "$ACTION" = "install-linux" ]; then
+  echo "▶ Compilando e instalando en Linux Mint..."
+  flutter build linux --release \
+    --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+    --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+    "${@:2}"
+  
+  OPT_DIR="$HOME/.local/opt/slay_flutter"
+  mkdir -p "$OPT_DIR"
+  [ -d "$OPT_DIR" ] && mv "$OPT_DIR" "${OPT_DIR}.bak" 2>/dev/null || true
+  cp -r build/linux/x64/release/bundle "$OPT_DIR"
+  [ -f "${OPT_DIR}.bak/icon.png" ] && cp "${OPT_DIR}.bak/icon.png" "$OPT_DIR/" || true
+  chmod +x "$OPT_DIR/slay_flutter"
+  rm -rf "${OPT_DIR}.bak"
+  
+  # Asegurar acceso directo en el Escritorio
+  DESKTOP_ENTRY="$HOME/.local/share/applications/slay-flutter.desktop"
+  if [ -f "$DESKTOP_ENTRY" ]; then
+    cp "$DESKTOP_ENTRY" "$HOME/Desktop/"
+    chmod +x "$HOME/Desktop/slay-flutter.desktop"
+    gio set -t string "$HOME/Desktop/slay-flutter.desktop" metadata::trusted true 2>/dev/null || true
+  fi
+  echo "✔ Slay instalado con éxito en $OPT_DIR y en ~/Desktop"
   exit 0
 fi
 

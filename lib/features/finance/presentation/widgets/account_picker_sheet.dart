@@ -23,7 +23,7 @@ Future<FinanceAccount?> showAccountPickerSheet(
       heightFactor: 0.58,
       child: Material(
         color: FinanceColors.card,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.zero,
         clipBehavior: Clip.antiAlias,
         child: Column(
           children: [
@@ -90,7 +90,7 @@ class _AccountOption extends StatelessWidget {
       color: selected
           ? FinanceColors.income.withValues(alpha: 0.12)
           : FinanceColors.cardSubtle,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.zero,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         key: ValueKey('account_option_${account.id}'),
@@ -98,10 +98,10 @@ class _AccountOption extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.zero,
             border: Border.all(
-              color: selected ? FinanceColors.income : FinanceColors.divider,
-              width: selected ? 1.2 : 0.5,
+              color: selected ? FinanceColors.income : FinanceColors.cardBorder,
+              width: 1,
             ),
           ),
           child: Row(

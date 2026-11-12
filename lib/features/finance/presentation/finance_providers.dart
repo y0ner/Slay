@@ -102,3 +102,11 @@ final financeAllCategoriesProvider =
     StreamProvider.autoDispose<List<FinanceCategory>>((ref) {
       return ref.watch(financeCategoryRepositoryProvider).watchCategories();
     });
+
+/// Categorías filtradas por tipo (ingreso o gasto).
+final financeCategoriesByTypeProvider = StreamProvider.autoDispose
+    .family<List<FinanceCategory>, FinanceCategoryType>((ref, type) {
+      return ref
+          .watch(financeCategoryRepositoryProvider)
+          .watchCategories(type: type);
+    });

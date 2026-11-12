@@ -29,8 +29,8 @@ class FinanceMetricsBanner extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
       decoration: BoxDecoration(
         color: FinanceColors.cardSubtle,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: FinanceColors.divider, width: 0.5),
+        borderRadius: BorderRadius.zero,
+        border: Border.all(color: FinanceColors.cardBorder, width: 1),
       ),
       child: Row(
         children: [

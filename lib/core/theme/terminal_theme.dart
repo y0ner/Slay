@@ -1,5 +1,14 @@
 import 'package:flutter/material.dart';
 
+import 'tokens/slay_colors.dart';
+import 'tokens/slay_motion.dart';
+import 'tokens/slay_spacing.dart';
+export 'tokens/slay_colors.dart';
+export 'tokens/slay_motion.dart';
+export 'tokens/slay_primitives.dart';
+export 'tokens/slay_spacing.dart';
+export 'theme_context_extensions.dart';
+
 /// Tema de Slay — estilo "terminal cálida" inspirado en tuweb.dev.
 ///
 /// Identidad:
@@ -101,6 +110,13 @@ class TerminalTheme {
       brightness: scheme.brightness,
       colorScheme: scheme,
       scaffoldBackgroundColor: isDark ? nightBg : dayBg,
+
+      // ── Tokens de diseño modulares (ThemeExtension) ─────
+      extensions: [
+        isDark ? SlayColors.dark : SlayColors.light,
+        SlaySpacing.defaultSpacing,
+        SlayMotion.defaultMotion,
+      ],
 
       // ── Tipografía base: monoespaciada en todo ───────────
       textTheme: _buildTextTheme(isDark, fg, muted, accent),

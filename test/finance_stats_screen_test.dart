@@ -199,4 +199,64 @@ void main() {
     expect(find.byType(PieChart), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('muestra todas las categorías reales sin agruparlas en Otros cuando hay más de 6', (
+    tester,
+  ) async {
+    final manyCategories = [
+      for (var i = 1; i <= 8; i++)
+        FinanceCategory(
+          id: 'cat-$i',
+          name: 'Categoría $i',
+          type: FinanceCategoryType.expense,
+          icon: '🏷️',
+          updatedAt: updatedAt,
+        ),
+    ];
+    final manyTransactions = [
+      for (var i = 1; i <= 8; i++)
+        FinanceTransaction(
+          id: 'tx-$i',
+          type: FinanceTransactionType.expense,
+          amount: (10000 * i).toDouble(),
+          accountId: 'cash',
+          categoryId: 'cat-$i',
+          date: DateTime(2026, 11, 2, 10),
+          updatedAt: updatedAt,
+        ),
+    ];
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          financeRangeTransactionsProvider.overrideWith(
+            (ref, range) => Stream.value(manyTransactions),
+          ),
+          financeVisibleAccountsProvider.overrideWith(
+            (ref) => Stream.value(accounts),
+          ),
+          financeAllCategoriesProvider.overrideWith(
+            (ref) => Stream.value(manyCategories),
+          ),
+        ],
+        child: MaterialApp(
+          theme: FinanceTheme.dark,
+          home: Scaffold(body: StatsScreen(initialDate: DateTime(2026, 11, 4))),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Cambiar a pestaña de Gastos
+    await tester.tap(find.byKey(const Key('stats_mode_expense')));
+    await tester.pumpAndSettle();
+
+    // Verificar que todas las 8 categorías aparecen en pantalla
+    for (var i = 1; i <= 8; i++) {
+      expect(find.text('Categoría $i'), findsWidgets);
+    }
+    // Asegurar que no se genera ninguna categoría artificial "Otros"
+    expect(find.text('Otros'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }

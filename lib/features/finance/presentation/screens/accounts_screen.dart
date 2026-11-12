@@ -468,8 +468,8 @@ class _AccountTile extends StatelessWidget {
       key: ValueKey('account_row_${account.id}'),
       decoration: BoxDecoration(
         color: FinanceColors.card,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: FinanceColors.divider, width: 0.5),
+        borderRadius: BorderRadius.zero,
+        border: Border.all(color: FinanceColors.cardBorder, width: 1),
       ),
       clipBehavior: Clip.antiAlias,
       child: Material(
@@ -487,7 +487,7 @@ class _AccountTile extends StatelessWidget {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: accent.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.zero,
                   ),
                   child: Icon(
                     _accountIcon(account.type),
@@ -706,8 +706,8 @@ class _ReorderAccountsView extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           decoration: BoxDecoration(
             color: FinanceColors.cardSubtle,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: FinanceColors.divider, width: 0.5),
+            borderRadius: BorderRadius.zero,
+            border: Border.all(color: FinanceColors.cardBorder, width: 1),
           ),
           child: Text(
             'Mantén presionado el ícono de arrastre y suelta la cuenta en '
@@ -754,8 +754,8 @@ class _ReorderAccountTile extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
       decoration: BoxDecoration(
         color: FinanceColors.card,
-        borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: FinanceColors.divider, width: 0.5),
+        borderRadius: BorderRadius.zero,
+        border: Border.all(color: FinanceColors.cardBorder, width: 1),
       ),
       child: Row(
         children: [
@@ -795,10 +795,10 @@ class _ReorderAccountTile extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: FinanceColors.cardSubtle,
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.zero,
                           border: Border.all(
-                            color: FinanceColors.divider,
-                            width: 0.5,
+                            color: FinanceColors.cardBorder,
+                            width: 1,
                           ),
                         ),
                         child: Text(
@@ -1110,7 +1110,7 @@ class _AccountTypeOption extends StatelessWidget {
       color: selected
           ? accent.withValues(alpha: 0.16)
           : FinanceColors.cardSubtle,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.zero,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         key: ValueKey('account_type_${type.name}'),
@@ -1118,10 +1118,10 @@ class _AccountTypeOption extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.zero,
             border: Border.all(
-              color: selected ? accent : FinanceColors.divider,
-              width: selected ? 1.2 : 0.5,
+              color: selected ? accent : FinanceColors.cardBorder,
+              width: 1,
             ),
           ),
           child: Column(

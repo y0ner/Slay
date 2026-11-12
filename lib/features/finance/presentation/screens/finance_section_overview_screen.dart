@@ -181,8 +181,8 @@ class _TransactionsCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: FinanceColors.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: FinanceColors.divider, width: 0.5),
+        borderRadius: BorderRadius.zero,
+        border: Border.all(color: FinanceColors.cardBorder, width: 1),
       ),
       child: Column(
         children: [
@@ -229,8 +229,15 @@ class _TransactionRow extends StatelessWidget {
     final note = transaction.note;
     final subtitle = note == null ? day : '$day · $note';
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    return InkWell(
+      onTap: () {
+        context.push(
+          '/finance/transactions/${transaction.id}/edit',
+          extra: transaction,
+        );
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       child: Row(
         children: [
           Container(
@@ -239,7 +246,7 @@ class _TransactionRow extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: _categoryColor(category).withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.zero,
             ),
             child: Text(
               category?.icon ?? (transaction.isTransfer ? '⇄' : '•'),
@@ -276,8 +283,9 @@ class _TransactionRow extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
 }
 
 // ── Estadísticas ─────────────────────────────────────────────
@@ -482,8 +490,8 @@ class _AccountRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: FinanceColors.card,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: FinanceColors.divider, width: 0.5),
+        borderRadius: BorderRadius.zero,
+        border: Border.all(color: FinanceColors.cardBorder, width: 1),
       ),
       child: Row(
         children: [
@@ -613,8 +621,8 @@ class _SyncCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       decoration: BoxDecoration(
         color: FinanceColors.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: FinanceColors.divider, width: 0.5),
+        borderRadius: BorderRadius.zero,
+        border: Border.all(color: FinanceColors.cardBorder, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -773,8 +781,8 @@ class _InfoCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: FinanceColors.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: FinanceColors.divider, width: 0.5),
+        borderRadius: BorderRadius.zero,
+        border: Border.all(color: FinanceColors.cardBorder, width: 1),
       ),
       child: Column(
         children: [

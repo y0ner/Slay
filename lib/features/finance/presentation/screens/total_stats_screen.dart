@@ -278,8 +278,8 @@ class _BalanceSummary extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 15),
       decoration: BoxDecoration(
         color: FinanceColors.cardSubtle,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: FinanceColors.divider, width: 0.5),
+        borderRadius: BorderRadius.zero,
+        border: Border.all(color: FinanceColors.cardBorder, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -342,8 +342,8 @@ class _BalanceHistoryCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(10, 13, 10, 9),
       decoration: BoxDecoration(
         color: FinanceColors.cardSubtle,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: FinanceColors.divider, width: 0.5),
+        borderRadius: BorderRadius.zero,
+        border: Border.all(color: FinanceColors.cardBorder, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -361,9 +361,9 @@ class _BalanceHistoryCard extends StatelessWidget {
                 Container(
                   width: 14,
                   height: 2,
-                  decoration: BoxDecoration(
+                  decoration: const BoxDecoration(
                     color: FinanceColors.chartCoral,
-                    borderRadius: BorderRadius.circular(2),
+                    borderRadius: BorderRadius.zero,
                   ),
                 ),
                 const SizedBox(width: 5),
@@ -519,8 +519,8 @@ class _MonthlyComparisonCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(10, 13, 10, 9),
       decoration: BoxDecoration(
         color: FinanceColors.cardSubtle,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: FinanceColors.divider, width: 0.5),
+        borderRadius: BorderRadius.zero,
+        border: Border.all(color: FinanceColors.cardBorder, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -619,17 +619,13 @@ class _MonthlyComparisonCard extends StatelessWidget {
                           toY: months[index].income,
                           color: FinanceColors.income,
                           width: 7,
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(2),
-                          ),
+                          borderRadius: BorderRadius.zero,
                         ),
                         BarChartRodData(
                           toY: months[index].expense,
                           color: FinanceColors.expense,
                           width: 7,
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(2),
-                          ),
+                          borderRadius: BorderRadius.zero,
                         ),
                       ],
                     ),

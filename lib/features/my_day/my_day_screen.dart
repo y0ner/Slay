@@ -71,14 +71,20 @@ class MyDayScreen extends ConsumerWidget {
       ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
 
     final pending = todayTasks.where((t) => !t.isCompleted).length;
-    final accent = TerminalTheme.accentOf(context);
+    final colors = context.colors;
+    final spacing = context.spacing;
 
     return RefreshIndicator(
-      color: accent,
-      backgroundColor: TerminalTheme.panelOf(context),
+      color: colors.accent,
+      backgroundColor: colors.panel,
       onRefresh: () => ref.refresh(tasksStreamProvider.future),
       child: ReorderableListView.builder(
-        padding: const EdgeInsets.fromLTRB(16, 28, 16, 96),
+        padding: EdgeInsets.fromLTRB(
+          spacing.lg,
+          spacing.xl + 4,
+          spacing.lg,
+          spacing.xxxl * 2,
+        ),
         // Header (fecha + titular + contador) como primer elemento
         // no-reordenable del scroll.
         header: _buildHeader(context, pending),
@@ -88,11 +94,11 @@ class MyDayScreen extends ConsumerWidget {
         // está moviendo.
         proxyDecorator: (child, index, animation) => Material(
           elevation: 0,
-          color: TerminalTheme.panelOf(context),
+          color: colors.panel,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.zero,
             side: BorderSide(
-              color: TerminalTheme.accentOf(context),
+              color: colors.accent,
               width: 1.4,
             ),
           ),
@@ -106,7 +112,7 @@ class MyDayScreen extends ConsumerWidget {
               categories.where((c) => c.id == t.categoryId).firstOrNull;
           return Padding(
             key: ValueKey('task-${t.id}'),
-            padding: const EdgeInsets.only(bottom: 12),
+            padding: EdgeInsets.only(bottom: spacing.md),
             child: TaskCard(
               task: t,
               category: cat,
@@ -142,11 +148,12 @@ class MyDayScreen extends ConsumerWidget {
   }
 
   Widget _buildHeader(BuildContext context, int pending) {
-    final accent = TerminalTheme.accentOf(context);
-    final muted = TerminalTheme.mutedOf(context);
-    final line = TerminalTheme.lineOf(context);
+    final colors = context.colors;
+    final spacing = context.spacing;
+    final textTheme = context.textTheme;
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 0, 4, 20),
+      padding: EdgeInsets.fromLTRB(spacing.xs, 0, spacing.xs, spacing.xl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -158,7 +165,7 @@ class MyDayScreen extends ConsumerWidget {
                 style: TextStyle(
                   fontFamily: TerminalTheme.pixelFamily,
                   fontSize: 16,
-                  color: accent,
+                  color: colors.accent,
                 ),
               ),
               Text(
@@ -166,35 +173,30 @@ class MyDayScreen extends ConsumerWidget {
                     .format(DateTime.now())
                     .replaceFirstMapped(
                         RegExp(r'^\w'), (m) => m[0]!.toUpperCase()),
-                style: TextStyle(
-                  fontFamily: TerminalTheme.monoFamily,
-                  fontSize: 13.5,
-                  color: muted,
+                style: textTheme.bodyMedium?.copyWith(
+                  color: colors.muted,
                   fontWeight: FontWeight.w500,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          spacing.vGapSm,
           Text(
             'Mi Día',
-            style: Theme.of(context).textTheme.displaySmall,
+            style: textTheme.displaySmall?.copyWith(color: colors.fg),
           ),
-          const SizedBox(height: 8),
+          spacing.vGapSm,
           // Contador estilo terminal: [N] pendientes.
           Text(
             pending == 0
                 ? '[0] pendientes — día limpio'
-                : '[${pending}] pendiente${pending == 1 ? '' : 's'}',
-            style: TextStyle(
-              fontFamily: TerminalTheme.monoFamily,
-              fontSize: 13,
-              color: pending == 0 ? TerminalTheme.okOf(context) : accent,
-              fontWeight: FontWeight.w600,
+                : '[$pending] pendiente${pending == 1 ? '' : 's'}',
+            style: textTheme.labelMedium?.copyWith(
+              color: pending == 0 ? colors.ok : colors.accent,
             ),
           ),
-          const SizedBox(height: 16),
-          Divider(color: line, thickness: 1, height: 1),
+          spacing.vGapLg,
+          Divider(color: colors.line, thickness: 1, height: 1),
         ],
       ),
     );

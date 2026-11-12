@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../features/about/about_screen.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/calendar/calendar_screen.dart';
+import '../../features/finance/domain/finance_transaction.dart';
 import '../../features/finance/presentation/finance_shell.dart';
 import '../../features/finance/presentation/screens/accounts_screen.dart';
 import '../../features/finance/presentation/screens/finance_section_overview_screen.dart';
@@ -158,10 +159,19 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       // Formulario de transacción: pantalla completa, fuera del shell
       // para que el teclado numérico y el header propios no compartan
-      // espacio con la barra de 4 pestañas.
+      // espacio con la barra de 4 pestañas. Soporta alta y edición.
       GoRoute(
         path: '/finance/transactions/new',
-        builder: (_, __) => const TransactionFormScreen(),
+        builder: (_, state) => TransactionFormScreen(
+          initialTransaction: state.extra as FinanceTransaction?,
+        ),
+      ),
+      GoRoute(
+        path: '/finance/transactions/:id/edit',
+        builder: (_, state) => TransactionFormScreen(
+          transactionId: state.pathParameters['id'],
+          initialTransaction: state.extra as FinanceTransaction?,
+        ),
       ),
 
       // Estadísticas totales: pantalla completa, fuera del shell, con su

@@ -236,6 +236,31 @@ class FinanceCategoryRepository {
     await _enqueue('delete', {'id': id});
   }
 
+  Future<void> reorderCategories(List<String> orderedIds) async {
+    final uid = await _uid();
+    final now = DateTime.now();
+    await _db.transaction(() async {
+      for (var i = 0; i < orderedIds.length; i++) {
+        final query = _db.update(_db.financeCategories)
+          ..where((t) => t.id.equals(orderedIds[i]));
+        if (uid != null) query.where((t) => t.userId.equals(uid));
+        await query.write(
+          FinanceCategoriesCompanion(
+            sortOrder: Value(i),
+            updatedAt: Value(now),
+          ),
+        );
+      }
+    });
+    for (var i = 0; i < orderedIds.length; i++) {
+      await _enqueue('update', {
+        'id': orderedIds[i],
+        'sort_order': i,
+        'updated_at': now.toUtc().toIso8601String(),
+      });
+    }
+  }
+
   Selectable<FinanceCategoryRow> _query(
     String? uid, {
     FinanceCategoryType? type,

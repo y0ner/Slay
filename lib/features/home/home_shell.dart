@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +8,7 @@ import '../../data/models/category.dart';
 import '../../data/repositories/category_repository.dart';
 import '../../data/repositories/task_repository.dart';
 import '../../data/sync/sync_service.dart';
+import '../../core/theme/terminal_theme.dart';
 import '../tasks/category_editor_dialog.dart';
 
 /// Shell que contiene el BottomNavigationBar. El `child` que recibe
@@ -57,17 +59,13 @@ class HomeShell extends ConsumerWidget {
       // había un Container con gradiente; un Container con `color:` crea
       // un ColoredBox que oculta el ink de los ListTile del body.
       body: child,
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: _ScrollableTerminalNavBar(
         selectedIndex: _currentIndex,
-        onDestinationSelected: (i) => context.go(_tabs[i].path),
-        destinations: [
-          for (final t in _tabs)
-            NavigationDestination(
-              icon: Icon(t.icon),
-              selectedIcon: Icon(t.iconSelected),
-              label: t.label,
-            ),
-        ],
+        onDestinationSelected: (i) {
+          HapticFeedback.selectionClick();
+          context.go(_tabs[i].path);
+        },
+        tabs: _tabs,
       ),
       floatingActionButton: fab == null
           ? null
@@ -368,6 +366,209 @@ class _QuickAddDialogState extends ConsumerState<_QuickAddDialog> {
           child: const Text('Guardar'),
         ),
       ],
+    );
+  }
+}
+
+/// Barra de navegación horizontal deslizable estilo terminal / rueda.
+///
+/// Evita que 6 destinos compitan por ancho de pantalla provocando quiebres
+/// de línea ("Calendari\no"). Cada pestaña tiene espacio amplio para su
+/// etiqueta y la barra auto-centra la pestaña activa al cambiar de pantalla.
+class _ScrollableTerminalNavBar extends StatefulWidget {
+  const _ScrollableTerminalNavBar({
+    required this.selectedIndex,
+    required this.onDestinationSelected,
+    required this.tabs,
+  });
+
+  final int selectedIndex;
+  final ValueChanged<int> onDestinationSelected;
+  final List<_TabSpec> tabs;
+
+  @override
+  State<_ScrollableTerminalNavBar> createState() =>
+      _ScrollableTerminalNavBarState();
+}
+
+class _ScrollableTerminalNavBarState extends State<_ScrollableTerminalNavBar> {
+  final ScrollController _scrollController = ScrollController();
+  static const double _tabWidth = 84.0;
+
+  bool get _isDesktop =>
+      defaultTargetPlatform == TargetPlatform.linux ||
+      defaultTargetPlatform == TargetPlatform.windows ||
+      defaultTargetPlatform == TargetPlatform.macOS;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scrollToIndex(widget.selectedIndex, animate: false);
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant _ScrollableTerminalNavBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selectedIndex != widget.selectedIndex) {
+      _scrollToIndex(widget.selectedIndex, animate: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _scrollToIndex(int index, {required bool animate}) {
+    if (_isDesktop || !_scrollController.hasClients) return;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final targetOffset =
+        (index * _tabWidth) + (_tabWidth / 2) - (screenWidth / 2);
+    final clamped = targetOffset.clamp(
+      0.0,
+      _scrollController.position.maxScrollExtent,
+    );
+    if (animate) {
+      _scrollController.animateTo(
+        clamped,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+      );
+    } else {
+      _scrollController.jumpTo(clamped);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final line = TerminalTheme.lineOf(context);
+    final panel = TerminalTheme.panelOf(context);
+    final accent = TerminalTheme.accentOf(context);
+    final muted = TerminalTheme.mutedOf(context);
+
+    final navContent = _isDesktop
+        ? Row(
+            children: [
+              for (var i = 0; i < widget.tabs.length; i++)
+                Expanded(
+                  child: _TerminalNavTab(
+                    tab: widget.tabs[i],
+                    selected: i == widget.selectedIndex,
+                    width: null,
+                    accent: accent,
+                    muted: muted,
+                    onTap: () => widget.onDestinationSelected(i),
+                  ),
+                ),
+            ],
+          )
+        : SingleChildScrollView(
+            controller: _scrollController,
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < widget.tabs.length; i++)
+                  _TerminalNavTab(
+                    tab: widget.tabs[i],
+                    selected: i == widget.selectedIndex,
+                    width: _tabWidth,
+                    accent: accent,
+                    muted: muted,
+                    onTap: () => widget.onDestinationSelected(i),
+                  ),
+              ],
+            ),
+          );
+
+    return Container(
+      decoration: BoxDecoration(
+        color: panel,
+        border: Border(top: BorderSide(color: line, width: 1)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 64,
+          child: navContent,
+        ),
+      ),
+    );
+  }
+}
+
+class _TerminalNavTab extends StatelessWidget {
+  const _TerminalNavTab({
+    required this.tab,
+    required this.selected,
+    required this.width,
+    required this.accent,
+    required this.muted,
+    required this.onTap,
+  });
+
+  final _TabSpec tab;
+  final bool selected;
+  final double? width;
+  final Color accent;
+  final Color muted;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? accent : muted;
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: tab.label,
+      child: SizedBox(
+        width: width,
+        height: 64,
+        child: InkWell(
+          onTap: onTap,
+          splashColor: accent.withValues(alpha: 0.15),
+          highlightColor: accent.withValues(alpha: 0.08),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AnimatedContainer(
+                duration: context.motion.resolve(context, context.motion.fast),
+                curve: context.motion.enterCurve,
+                width: selected ? 26 : 0,
+                height: 2,
+                color: selected ? accent : Colors.transparent,
+              ),
+              const SizedBox(height: 6),
+              Icon(
+                selected ? tab.iconSelected : tab.icon,
+                size: 21,
+                color: color,
+              ),
+              const SizedBox(height: 3),
+              Text(
+                tab.label,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.visible,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: TerminalTheme.monoFamily,
+                  fontSize: 11,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+                  color: color,
+                  letterSpacing: -0.2,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/terminal_theme.dart';
 import '../../theme/finance_theme.dart';
 
 /// Barra de navegación inferior propia de Finanzas.
@@ -23,7 +24,7 @@ class FinanceBottomBar extends StatelessWidget {
       decoration: const BoxDecoration(
         color: FinanceColors.card,
         border: Border(
-          top: BorderSide(color: FinanceColors.divider, width: 0.5),
+          top: BorderSide(color: FinanceColors.cardBorder, width: 1),
         ),
       ),
       child: SafeArea(
@@ -74,12 +75,14 @@ class _FinanceNavItem extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
-              width: 22,
+            AnimatedContainer(
+              duration: context.motion.resolve(context, context.motion.fast),
+              curve: context.motion.enterCurve,
+              width: selected ? 22 : 0,
               height: 2.5,
               decoration: BoxDecoration(
                 color: selected ? FinanceColors.fab : Colors.transparent,
-                borderRadius: BorderRadius.circular(2),
+                borderRadius: BorderRadius.zero,
               ),
             ),
             const SizedBox(height: 7),
@@ -92,6 +95,7 @@ class _FinanceNavItem extends StatelessWidget {
             Text(
               tab.label,
               style: TextStyle(
+                fontFamily: FinanceTheme.monoFamily,
                 fontSize: 11,
                 fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
                 color: color,

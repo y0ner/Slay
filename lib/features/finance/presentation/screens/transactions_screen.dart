@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/finance_formatters.dart';
 import '../../core/finance_period.dart';
+import '../../data/repositories/finance_transaction_repository.dart';
 import '../../domain/finance_account.dart';
 import '../../domain/finance_category.dart';
 import '../../domain/finance_transaction.dart';
@@ -108,6 +111,121 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     setState(() => _filters = result);
   }
 
+  final Set<String> _selectedIds = <String>{};
+  bool get _isSelectionMode => _selectedIds.isNotEmpty;
+
+  void _openEdit(FinanceTransaction transaction) {
+    context.push(
+      '/finance/transactions/${transaction.id}/edit',
+      extra: transaction,
+    );
+  }
+
+  void _toggleSelection(FinanceTransaction transaction) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      if (_selectedIds.contains(transaction.id)) {
+        _selectedIds.remove(transaction.id);
+      } else {
+        _selectedIds.add(transaction.id);
+      }
+    });
+  }
+
+  void _enterSelectionMode(FinanceTransaction transaction) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _selectedIds.add(transaction.id);
+    });
+  }
+
+  void _exitSelectionMode() {
+    setState(() {
+      _selectedIds.clear();
+    });
+  }
+
+  void _toggleSelectAll(List<FinanceTransaction> transactions) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      if (_selectedIds.length == transactions.length) {
+        _selectedIds.clear();
+      } else {
+        _selectedIds.addAll(transactions.map((t) => t.id));
+      }
+    });
+  }
+
+  double _calculateSelectedTotal(List<FinanceTransaction> transactions) {
+    return transactions
+        .where((t) => _selectedIds.contains(t.id))
+        .fold(0.0, (sum, t) => sum + t.amount);
+  }
+
+  Future<void> _confirmDeleteSelected() async {
+    final count = _selectedIds.length;
+    if (count == 0) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        backgroundColor: FinanceColors.card,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.zero,
+          side: BorderSide(color: FinanceColors.cardBorder, width: 1),
+        ),
+        title: const Text(
+          'Eliminar movimientos',
+          style: FinanceTextStyles.sectionTitle,
+        ),
+        content: Text(
+          '¿Deseas eliminar los $count movimientos seleccionados? Esta acción recalculará los saldos de tus cuentas.',
+          style: FinanceTextStyles.body,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: FinanceColors.expense,
+              foregroundColor: Colors.white,
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.zero,
+              ),
+            ),
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    final toDelete = List<String>.from(_selectedIds);
+    final repo = ref.read(financeTransactionRepositoryProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    for (final id in toDelete) {
+      await repo.deleteTransaction(id);
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _selectedIds.clear();
+    });
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          count == 1
+              ? '1 movimiento eliminado'
+              : '$count movimientos eliminados',
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final filtering = _isFiltering;
@@ -148,39 +266,70 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         : source;
     final totals = FinancePeriodTotals.fromTransactions(transactions);
 
+    final selectedTransactions = transactions
+        .where((t) => _selectedIds.contains(t.id))
+        .toList();
+    final displayTotals = _isSelectionMode
+        ? FinancePeriodTotals.fromTransactions(selectedTransactions)
+        : totals;
+
     return Column(
       key: const Key('transactions_screen'),
       children: [
-        _PeriodHeader(
-          label: filtering
-              ? (_searchQuery.trim().isEmpty
-                    ? 'Resultados filtrados'
-                    : 'Resultados de búsqueda')
-              : (_isMonthly
-                    ? '${_anchor.year}'
-                    : financeMonthYearLabel(_anchor)),
-          onPrevious: () => _movePeriod(-1),
-          onNext: () => _movePeriod(1),
-          isYear: _isMonthly,
-          filtering: filtering,
-          filterCount: _filters.activeCount,
-          searchOpen: _searchOpen,
-          onSearch: _toggleSearch,
-          onFilter: _openFilters,
-        ),
-        if (_searchOpen)
+        if (_isSelectionMode)
+          _SelectionHeader(
+            selectedCount: _selectedIds.length,
+            onClose: _exitSelectionMode,
+            onDelete: _confirmDeleteSelected,
+            onToggleSelectAll: () => _toggleSelectAll(transactions),
+            isAllSelected:
+                transactions.isNotEmpty &&
+                _selectedIds.length == transactions.length,
+          )
+        else
+          _PeriodHeader(
+            label: filtering
+                ? (_searchQuery.trim().isEmpty
+                      ? 'Resultados filtrados'
+                      : 'Resultados de búsqueda')
+                : (_isMonthly
+                      ? '${_anchor.year}'
+                      : financeMonthYearLabel(_anchor)),
+            onPrevious: () => _movePeriod(-1),
+            onNext: () => _movePeriod(1),
+            isYear: _isMonthly,
+            filtering: filtering,
+            filterCount: _filters.activeCount,
+            searchOpen: _searchOpen,
+            onSearch: _toggleSearch,
+            onFilter: _openFilters,
+            onEditMode: transactions.isEmpty
+                ? null
+                : () {
+                    HapticFeedback.selectionClick();
+                    setState(() {
+                      _selectedIds.add(transactions.first.id);
+                    });
+                  },
+          ),
+        if (_isSelectionMode)
+          _SelectionSummaryBar(
+            selectedCount: _selectedIds.length,
+            totalAmount: _calculateSelectedTotal(transactions),
+          ),
+        if (!_isSelectionMode && _searchOpen)
           _SearchField(
             controller: _searchController,
             onChanged: _onSearchChanged,
             onClose: _toggleSearch,
           ),
-        if (filtering)
+        if (!_isSelectionMode && filtering)
           _FilterResultsBar(
             count: transactions.length,
             activeFilterCount: _filters.activeCount,
             onClear: _clearAllFilters,
           )
-        else
+        else if (!_isSelectionMode)
           _TransactionsTabBar(selected: _tab, onSelected: _selectTab),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -189,18 +338,18 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
             metrics: [
               FinanceMetric(
                 label: 'Ingresos',
-                value: totals.income,
+                value: displayTotals.income,
                 color: FinanceColors.income,
               ),
               FinanceMetric(
                 label: 'Gastos',
-                value: totals.expense,
+                value: displayTotals.expense,
                 color: FinanceColors.expense,
               ),
               FinanceMetric(
                 label: 'Balance',
-                value: totals.balance,
-                color: totals.balance < 0
+                value: displayTotals.balance,
+                color: displayTotals.balance < 0
                     ? FinanceColors.expense
                     : FinanceColors.balanceNeutral,
               ),
@@ -317,6 +466,12 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
             group: group,
             accountsById: accountsById,
             categoriesById: categoriesById,
+            selectedIds: _selectedIds,
+            isSelectionMode: _isSelectionMode,
+            onTapTransaction: (tx) =>
+                _isSelectionMode ? _toggleSelection(tx) : _openEdit(tx),
+            onLongPressTransaction: (tx) =>
+                _isSelectionMode ? _toggleSelection(tx) : _enterSelectionMode(tx),
           ),
       ],
     );
@@ -357,12 +512,19 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         transactions: transactions,
         accountsById: accountsById,
         categoriesById: categoriesById,
+        selectedIds: _selectedIds,
+        isSelectionMode: _isSelectionMode,
+        onTapTransaction: (tx) =>
+            _isSelectionMode ? _toggleSelection(tx) : _openEdit(tx),
+        onLongPressTransaction: (tx) =>
+            _isSelectionMode ? _toggleSelection(tx) : _enterSelectionMode(tx),
       ),
       _TransactionsViewTab.calendar => _CalendarView(
         month: _anchor,
         transactions: transactions,
         accountsById: accountsById,
         categoriesById: categoriesById,
+        onTapTransaction: _openEdit,
       ),
       _TransactionsViewTab.monthly => _MonthlyView(
         key: ValueKey('finance_monthly_${_anchor.year}'),
@@ -378,6 +540,111 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
 
 // ── Cabecera y sub-pestañas ──────────────────────────────────
 
+class _SelectionHeader extends StatelessWidget {
+  const _SelectionHeader({
+    required this.selectedCount,
+    required this.onClose,
+    required this.onDelete,
+    required this.onToggleSelectAll,
+    required this.isAllSelected,
+  });
+
+  final int selectedCount;
+  final VoidCallback onClose;
+  final VoidCallback onDelete;
+  final VoidCallback onToggleSelectAll;
+  final bool isAllSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('finance_selection_header'),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+      decoration: const BoxDecoration(
+        color: FinanceColors.card,
+        border: Border(
+          bottom: BorderSide(color: FinanceColors.cardBorder, width: 1),
+        ),
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            key: const Key('finance_selection_close'),
+            icon: const Icon(Icons.arrow_back, color: FinanceColors.textPrimary),
+            tooltip: 'Salir de edición',
+            onPressed: onClose,
+          ),
+          const SizedBox(width: 8),
+          const Text(
+            'Editar',
+            style: FinanceTextStyles.screenTitle,
+          ),
+          const Spacer(),
+          IconButton(
+            key: const Key('finance_batch_delete'),
+            icon: const Icon(Icons.delete_outline, color: FinanceColors.expense),
+            tooltip: 'Eliminar seleccionados',
+            onPressed: onDelete,
+          ),
+          IconButton(
+            key: const Key('finance_select_all_toggle'),
+            icon: Icon(
+              isAllSelected ? Icons.deselect : Icons.select_all,
+              color: FinanceColors.textSecondary,
+            ),
+            tooltip: isAllSelected ? 'Deseleccionar todo' : 'Seleccionar todo',
+            onPressed: onToggleSelectAll,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SelectionSummaryBar extends StatelessWidget {
+  const _SelectionSummaryBar({
+    required this.selectedCount,
+    required this.totalAmount,
+  });
+
+  final int selectedCount;
+  final double totalAmount;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('finance_selection_summary_bar'),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: const BoxDecoration(
+        color: Color(0xFF281E17),
+        border: Border(
+          bottom: BorderSide(color: FinanceColors.cardBorder, width: 1),
+        ),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            '$selectedCount Seleccionado.',
+            style: FinanceTextStyles.body.copyWith(
+              fontWeight: FontWeight.w600,
+              color: FinanceColors.textPrimary,
+            ),
+          ),
+          Text(
+            FinanceFormatters.formatMoney(totalAmount),
+            style: FinanceTextStyles.body.copyWith(
+              fontWeight: FontWeight.w700,
+              color: FinanceColors.income,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _PeriodHeader extends StatelessWidget {
   const _PeriodHeader({
     required this.label,
@@ -389,6 +656,7 @@ class _PeriodHeader extends StatelessWidget {
     required this.searchOpen,
     required this.onSearch,
     required this.onFilter,
+    this.onEditMode,
   });
 
   final String label;
@@ -400,6 +668,7 @@ class _PeriodHeader extends StatelessWidget {
   final bool searchOpen;
   final VoidCallback onSearch;
   final VoidCallback onFilter;
+  final VoidCallback? onEditMode;
 
   @override
   Widget build(BuildContext context) {
@@ -487,6 +756,18 @@ class _PeriodHeader extends StatelessWidget {
                 ),
             ],
           ),
+          if (onEditMode != null)
+            IconButton(
+              key: const Key('finance_edit_mode_toggle'),
+              onPressed: onEditMode,
+              tooltip: 'Seleccionar movimientos',
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(
+                Icons.checklist,
+                size: 20,
+                color: FinanceColors.textSecondary,
+              ),
+            ),
         ],
       ),
     );
@@ -553,8 +834,8 @@ class _FilterResultsBar extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(10, 4, 4, 4),
       decoration: BoxDecoration(
         color: FinanceColors.cardSubtle,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: FinanceColors.divider, width: 0.5),
+        borderRadius: BorderRadius.zero,
+        border: Border.all(color: FinanceColors.cardBorder, width: 1),
       ),
       child: Row(
         children: [
@@ -659,7 +940,7 @@ class _TransactionsTabButton extends StatelessWidget {
                 height: 2.5,
                 decoration: BoxDecoration(
                   color: selected ? FinanceColors.fab : Colors.transparent,
-                  borderRadius: BorderRadius.circular(2),
+                  borderRadius: BorderRadius.zero,
                 ),
               ),
             ],
@@ -688,12 +969,20 @@ class _DailyView extends StatelessWidget {
     required this.transactions,
     required this.accountsById,
     required this.categoriesById,
+    this.selectedIds = const <String>{},
+    this.isSelectionMode = false,
+    this.onTapTransaction,
+    this.onLongPressTransaction,
   });
 
   final DateTime month;
   final List<FinanceTransaction> transactions;
   final Map<String, FinanceAccount> accountsById;
   final Map<String, FinanceCategory> categoriesById;
+  final Set<String> selectedIds;
+  final bool isSelectionMode;
+  final ValueChanged<FinanceTransaction>? onTapTransaction;
+  final ValueChanged<FinanceTransaction>? onLongPressTransaction;
 
   @override
   Widget build(BuildContext context) {
@@ -724,6 +1013,10 @@ class _DailyView extends StatelessWidget {
             group: group,
             accountsById: accountsById,
             categoriesById: categoriesById,
+            selectedIds: selectedIds,
+            isSelectionMode: isSelectionMode,
+            onTapTransaction: onTapTransaction,
+            onLongPressTransaction: onLongPressTransaction,
           ),
       ],
     );
@@ -735,11 +1028,19 @@ class _DaySection extends StatelessWidget {
     required this.group,
     required this.accountsById,
     required this.categoriesById,
+    this.selectedIds = const <String>{},
+    this.isSelectionMode = false,
+    this.onTapTransaction,
+    this.onLongPressTransaction,
   });
 
   final FinanceDayGroup group;
   final Map<String, FinanceAccount> accountsById;
   final Map<String, FinanceCategory> categoriesById;
+  final Set<String> selectedIds;
+  final bool isSelectionMode;
+  final ValueChanged<FinanceTransaction>? onTapTransaction;
+  final ValueChanged<FinanceTransaction>? onLongPressTransaction;
 
   @override
   Widget build(BuildContext context) {
@@ -754,8 +1055,8 @@ class _DaySection extends StatelessWidget {
           Container(
             decoration: BoxDecoration(
               color: FinanceColors.card,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: FinanceColors.divider, width: 0.5),
+              borderRadius: BorderRadius.zero,
+              border: Border.all(color: FinanceColors.cardBorder, width: 1),
             ),
             child: Column(
               children: [
@@ -765,6 +1066,14 @@ class _DaySection extends StatelessWidget {
                     account: accountsById[group.transactions[i].accountId],
                     toAccount: accountsById[group.transactions[i].toAccountId],
                     category: categoriesById[group.transactions[i].categoryId],
+                    selected: selectedIds.contains(group.transactions[i].id),
+                    isSelectionMode: isSelectionMode,
+                    onTap: onTapTransaction == null
+                        ? null
+                        : () => onTapTransaction!(group.transactions[i]),
+                    onLongPress: onLongPressTransaction == null
+                        ? null
+                        : () => onLongPressTransaction!(group.transactions[i]),
                   ),
                   if (i < group.transactions.length - 1)
                     const Divider(
@@ -809,8 +1118,8 @@ class _DayHeader extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
                 color: FinanceColors.card,
-                borderRadius: BorderRadius.circular(5),
-                border: Border.all(color: FinanceColors.divider, width: 0.5),
+                borderRadius: BorderRadius.zero,
+                border: Border.all(color: FinanceColors.cardBorder, width: 1),
               ),
               child: Text(
                 financeWeekdayLabel(group.day),
@@ -890,12 +1199,20 @@ class _TransactionRow extends StatelessWidget {
     required this.account,
     required this.toAccount,
     required this.category,
+    this.selected = false,
+    this.isSelectionMode = false,
+    this.onTap,
+    this.onLongPress,
   });
 
   final FinanceTransaction transaction;
   final FinanceAccount? account;
   final FinanceAccount? toAccount;
   final FinanceCategory? category;
+  final bool selected;
+  final bool isSelectionMode;
+  final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -917,78 +1234,104 @@ class _TransactionRow extends StatelessWidget {
           : FinanceColors.chartCoral,
     );
 
-    return Padding(
-      key: ValueKey('finance_transaction_${transaction.id}'),
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: categoryColor.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Text(
-              icon,
-              style: const TextStyle(fontSize: 16, color: Colors.white),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: FinanceTextStyles.body.copyWith(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
+    return Material(
+      color: selected ? const Color(0xFF381F17) : Colors.transparent,
+      child: InkWell(
+        key: ValueKey('finance_transaction_${transaction.id}'),
+        onTap: onTap,
+        onLongPress: onLongPress,
+        child: Container(
+          decoration: selected
+              ? const BoxDecoration(
+                  border: Border(
+                    left: BorderSide(color: FinanceColors.fab, width: 3),
                   ),
-                ),
-                if (note != null && note.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    note,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: FinanceTextStyles.caption.copyWith(fontSize: 11),
-                  ),
-                ],
-                const SizedBox(height: 2),
-                Text(
-                  accountLabel,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: FinanceTextStyles.muted.copyWith(
-                    fontSize: 10.5,
-                    color: FinanceColors.textSecondary,
+                )
+              : null,
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (isSelectionMode) ...[
+                Padding(
+                  padding: const EdgeInsets.only(top: 8, right: 8),
+                  child: Icon(
+                    selected ? Icons.check_box : Icons.check_box_outline_blank,
+                    size: 20,
+                    color: selected
+                        ? FinanceColors.fab
+                        : FinanceColors.textSecondary,
                   ),
                 ),
               ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 126),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerRight,
-              child: Text(
-                FinanceFormatters.formatMoney(transaction.amount),
-                maxLines: 1,
-                style: FinanceTextStyles.amount.copyWith(
-                  color: amountColor,
-                  fontSize: 13,
+              Container(
+                width: 36,
+                height: 36,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: categoryColor.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.zero,
+                ),
+                child: Text(
+                  icon,
+                  style: const TextStyle(fontSize: 16, color: Colors.white),
                 ),
               ),
-            ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: FinanceTextStyles.body.copyWith(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (note != null && note.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        note,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: FinanceTextStyles.caption.copyWith(fontSize: 11),
+                      ),
+                    ],
+                    const SizedBox(height: 2),
+                    Text(
+                      accountLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: FinanceTextStyles.muted.copyWith(
+                        fontSize: 10.5,
+                        color: FinanceColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 126),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    FinanceFormatters.formatMoney(transaction.amount),
+                    maxLines: 1,
+                    style: FinanceTextStyles.amount.copyWith(
+                      color: amountColor,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -1002,12 +1345,14 @@ class _CalendarView extends StatelessWidget {
     required this.transactions,
     required this.accountsById,
     required this.categoriesById,
+    this.onTapTransaction,
   });
 
   final DateTime month;
   final List<FinanceTransaction> transactions;
   final Map<String, FinanceAccount> accountsById;
   final Map<String, FinanceCategory> categoriesById;
+  final ValueChanged<FinanceTransaction>? onTapTransaction;
 
   @override
   Widget build(BuildContext context) {
@@ -1025,8 +1370,8 @@ class _CalendarView extends StatelessWidget {
         Container(
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: FinanceColors.divider, width: 0.5),
+            borderRadius: BorderRadius.zero,
+            border: Border.all(color: FinanceColors.cardBorder, width: 1),
           ),
           child: GridView.builder(
             shrinkWrap: true,
@@ -1055,6 +1400,7 @@ class _CalendarView extends StatelessWidget {
                           group: group,
                           accountsById: accountsById,
                           categoriesById: categoriesById,
+                          onTapTransaction: onTapTransaction,
                         ),
                   child: Container(
                     decoration: _calendarCellDecoration,
@@ -1191,6 +1537,7 @@ Future<void> _showDayDetail(
   required FinanceDayGroup group,
   required Map<String, FinanceAccount> accountsById,
   required Map<String, FinanceCategory> categoriesById,
+  ValueChanged<FinanceTransaction>? onTapTransaction,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -1202,6 +1549,7 @@ Future<void> _showDayDetail(
       group: group,
       accountsById: accountsById,
       categoriesById: categoriesById,
+      onTapTransaction: onTapTransaction,
     ),
   );
 }
@@ -1212,12 +1560,14 @@ class _DayDetailSheet extends StatelessWidget {
     required this.group,
     required this.accountsById,
     required this.categoriesById,
+    this.onTapTransaction,
   });
 
   final DateTime date;
   final FinanceDayGroup group;
   final Map<String, FinanceAccount> accountsById;
   final Map<String, FinanceCategory> categoriesById;
+  final ValueChanged<FinanceTransaction>? onTapTransaction;
 
   @override
   Widget build(BuildContext context) {
@@ -1232,10 +1582,10 @@ class _DayDetailSheet extends StatelessWidget {
           const SizedBox(height: 8),
           Container(
             width: 38,
-            height: 4,
-            decoration: BoxDecoration(
-              color: FinanceColors.divider,
-              borderRadius: BorderRadius.circular(4),
+            height: 3,
+            decoration: const BoxDecoration(
+              color: FinanceColors.cardBorder,
+              borderRadius: BorderRadius.zero,
             ),
           ),
           Padding(
@@ -1310,6 +1660,12 @@ class _DayDetailSheet extends StatelessWidget {
                   account: accountsById[transaction.accountId],
                   toAccount: accountsById[transaction.toAccountId],
                   category: categoriesById[transaction.categoryId],
+                  onTap: onTapTransaction == null
+                      ? null
+                      : () {
+                          Navigator.of(context).pop();
+                          onTapTransaction!(transaction);
+                        },
                 );
               },
             ),
@@ -1403,8 +1759,8 @@ class _MonthCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: FinanceColors.card,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: FinanceColors.divider, width: 0.5),
+        borderRadius: BorderRadius.zero,
+        border: Border.all(color: FinanceColors.cardBorder, width: 1),
       ),
       child: Material(
         color: Colors.transparent,

@@ -153,10 +153,10 @@ class _TransactionFilterSheetState extends State<_TransactionFilterSheet> {
             const SizedBox(height: 8),
             Container(
               width: 38,
-              height: 4,
-              decoration: BoxDecoration(
-                color: FinanceColors.divider,
-                borderRadius: BorderRadius.circular(4),
+              height: 3,
+              decoration: const BoxDecoration(
+                color: FinanceColors.cardBorder,
+                borderRadius: BorderRadius.zero,
               ),
             ),
             Padding(
@@ -427,16 +427,16 @@ class _DateRangeField extends StatelessWidget {
 
     return Material(
       color: FinanceColors.cardSubtle,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.zero,
       child: InkWell(
         key: const Key('finance_filter_date_range'),
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.zero,
         child: Container(
           padding: const EdgeInsets.fromLTRB(14, 12, 4, 12),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: FinanceColors.divider),
+            borderRadius: BorderRadius.zero,
+            border: Border.all(color: FinanceColors.cardBorder, width: 1),
           ),
           child: Row(
             children: [
