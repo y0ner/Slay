@@ -6,7 +6,10 @@ import 'core/router/app_router.dart';
 import 'core/state/logging_out_provider.dart';
 import 'core/theme/terminal_theme.dart';
 import 'core/theme/theme_controller.dart';
+import 'data/models/task.dart';
+import 'data/repositories/task_repository.dart';
 import 'data/sync/sync_service.dart';
+import 'notifications/reminder_manager.dart';
 import 'widgets/logout_overlay.dart';
 import 'widgets/network_status_pill.dart';
 import 'widgets/splash_screen.dart';
@@ -51,6 +54,22 @@ class _SlayAppState extends ConsumerState<SlayApp> {
     ref.listen<AsyncValue<AuthState>>(authStateChangesProvider, (prev, next) {
       if (next.valueOrNull?.event == AuthChangeEvent.signedOut) {
         ref.read(loggingOutProvider.notifier).state = false;
+      }
+    });
+
+    // Recordatorios: cada vez que la lista de tareas cambia (arranque,
+    // realtime de Supabase, sync offline), re-programar las alarmas que
+    // falten. `syncAllReminders` es idempotente (dedupe por taskId+hora),
+    // así que correrlo en cada emisión es barato y repara los casos en
+    // que Android/fabricante borró las alarmas (force stop, reinicio en
+    // MIUI, etc.). Con ref.listen (no watch) la app NO se rebuilda por
+    // esto — sólo corre el callback.
+    ref.listen<AsyncValue<List<Task>>>(tasksStreamProvider, (prev, next) {
+      final tasks = next.valueOrNull;
+      // También con lista vacía: si borraron todo desde otro dispositivo,
+      // la poda debe limpiar las alarmas/eventos huérfanos acá.
+      if (tasks != null) {
+        ReminderManager.instance.syncAllReminders(tasks);
       }
     });
 
