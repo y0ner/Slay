@@ -134,8 +134,18 @@ fi
 echo "▶ Ejecutando Slay en $DEVICE"
 echo "  URL: $SUPABASE_URL"
 
+# En Linux, la DB de desarrollo vive dentro del proyecto (.dev-data/, ignorada
+# por git) para no mezclarse con la de la app instalada (~/.local/share/...).
+DB_DEFINE=()
+if [ "$DEVICE" = "linux" ]; then
+  DEV_DB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/.dev-data"
+  DB_DEFINE=(--dart-define=SLAY_DB_DIR="$DEV_DB_DIR")
+  echo "  DB: $DEV_DB_DIR/slay.db"
+fi
+
 flutter run -d "$DEVICE" \
   --android-skip-build-dependency-validation \
   --dart-define=SUPABASE_URL="$SUPABASE_URL" \
   --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+  "${DB_DEFINE[@]}" \
   "${@:2}"

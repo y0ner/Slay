@@ -65,3 +65,11 @@ Password_Database_Supabase
 .idea/
 .gradle/
 bugs
+
+# Base de datos local de desarrollo (./run.sh linux). La app instalada usa
+# ~/.local/share/com.y0ner.slay_flutter/slay.db
+/.dev-data/
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
