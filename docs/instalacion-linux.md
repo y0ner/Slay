@@ -70,8 +70,8 @@ cat > ~/.local/share/applications/slay-flutter.desktop <<'EOF'
 Name=Slay (tareas)
 GenericName=Gestor de tareas
 Comment=Slay — gestor de tareas multiplataforma sobre Supabase
-Exec=/home/yoner/.local/opt/slay_flutter/slay_flutter
-Icon=/home/yoner/.local/share/icons/slay_flutter.png
+Exec=/home/<tu-usuario>/.local/opt/slay_flutter/slay_flutter
+Icon=/home/<tu-usuario>/.local/share/icons/slay_flutter.png
 Terminal=false
 Type=Application
 Categories=Office;ProjectManagement;
@@ -86,7 +86,7 @@ update-desktop-database ~/.local/share/applications
 
 ### Por qué cada línea rara del `.desktop`
 
-- **`Icon=` con ruta absoluta** (`/home/yoner/.local/share/icons/slay_flutter.png`):
+- **`Icon=` con ruta absoluta** (`/home/<tu-usuario>/.local/share/icons/slay_flutter.png`):
   NO uso `Icon=slay_flutter` porque el `hicolor` local del usuario no tiene
   `index.theme`, así que `gtk-update-icon-cache` falla ("No theme index file")
   y GTK resuelve el icono como inexistente → **gris**. Ruta absoluta = cero cachés.
@@ -166,7 +166,7 @@ chmod +x ~/.local/opt/slay_flutter/slay_flutter
 # desktop válido con WM class
 desktop-file-validate ~/.local/share/applications/slay-flutter.desktop && echo "entry OK"
 # la app corre
-pgrep -f '^/home/yoner/.local/opt/slay_flutter/slay_flutter' && echo "app viva"
+pgrep -f '^/home/<tu-usuario>/.local/opt/slay_flutter/slay_flutter' && echo "app viva"
 ```
 
 ---

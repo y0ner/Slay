@@ -242,7 +242,7 @@ class _TaskCardState extends ConsumerState<TaskCard> {
                                     minHeight: spacing.minTouchTarget,
                                   ),
                                   visualDensity: VisualDensity.compact,
-                                  tooltip: 'Enviar a Focus',
+                                  tooltip: 'Enviar a Foco',
                                   onPressed: widget.onSendToFocus,
                                   icon: Icon(
                                     Icons.timer,

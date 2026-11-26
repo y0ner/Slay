@@ -77,7 +77,7 @@ final financeAllTransactionsProvider =
     });
 
 /// Cuentas visibles (las ocultas desde el menú de Cuentas no se muestran).
-/// Antes de emitir siembra Cash/Accounts/Card si la tabla está vacía, para
+/// Antes de emitir siembra Efectivo/Banco/Tarjeta si la tabla está vacía, para
 /// que el formulario de la Capa 2 pueda guardar desde el primer arranque.
 final financeVisibleAccountsProvider =
     StreamProvider.autoDispose<List<FinanceAccount>>((ref) async* {

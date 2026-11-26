@@ -9,6 +9,7 @@ import '../../data/repositories/category_repository.dart';
 import '../../data/repositories/task_repository.dart';
 import '../../data/sync/sync_service.dart';
 import '../../core/theme/terminal_theme.dart';
+import '../../notifications/local_notifications.dart';
 import '../tasks/category_editor_dialog.dart';
 
 /// Shell que contiene el BottomNavigationBar. El `child` que recibe
@@ -202,6 +203,9 @@ class _QuickAddDialogState extends ConsumerState<_QuickAddDialog> {
     if (_ctrl.text.trim().isEmpty) return;
     setState(() => _saving = true);
     try {
+      if (_reminder != null) {
+        await LocalNotifications.instance.requestPermission();
+      }
       final repo = ref.read(taskRepositoryProvider);
       // FIX: la categoría es OPCIONAL. '' = Sin categoría.
       final selected = widget.initialCategoryId ??
