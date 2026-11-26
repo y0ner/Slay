@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../data/models/task.dart';
 import '../data/repositories/task_repository.dart';
+import '../notifications/local_notifications.dart';
 
 /// Diálogo reusado por My Day, Tareas y Calendario para editar
 /// el título y el recordatorio de una tarea existente.
@@ -93,6 +94,9 @@ class _EditTaskDialogState extends ConsumerState<EditTaskDialog> {
                   if (_ctrl.text.trim().isEmpty) return;
                   setState(() => _saving = true);
                   try {
+                    if (_reminder != null) {
+                      await LocalNotifications.instance.requestPermission();
+                    }
                     await ref.read(taskRepositoryProvider).update(
                           widget.task.id,
                           title: _ctrl.text.trim(),
