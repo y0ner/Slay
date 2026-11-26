@@ -329,14 +329,6 @@ class _LoginCard extends StatelessWidget {
               loading: loading,
               onPressed: loading ? null : onSubmit,
             ),
-            const SizedBox(height: 28),
-
-            // ── Separador "o continua con" ───────────────────
-            const _DividerWithLabel('o continua con'),
-            const SizedBox(height: 20),
-
-            // ── Botón GitHub outline ─────────────────────────
-            _GithubButton(),
             const SizedBox(height: 24),
 
             Wrap(
@@ -592,67 +584,6 @@ class _PrimaryButton extends StatelessWidget {
                 ),
         ),
       ),
-    );
-  }
-}
-
-class _GithubButton extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 48,
-      decoration: BoxDecoration(
-        border: Border.all(color: TerminalTheme.nightLine, width: 1),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.code_rounded,
-              size: 20, color: TerminalTheme.nightFg),
-          const SizedBox(width: 10),
-          Text(
-            'GitHub',
-            style: const TextStyle(
-              fontFamily: TerminalTheme.monoFamily,
-              fontSize: 14.5,
-              fontWeight: FontWeight.w600,
-              color: TerminalTheme.nightFg,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Separador con texto centrado: línea — texto — línea.
-class _DividerWithLabel extends StatelessWidget {
-  const _DividerWithLabel(this.label);
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        const Expanded(
-          child: Divider(color: TerminalTheme.nightLine, thickness: 1),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text(
-            label,
-            style: const TextStyle(
-              fontFamily: TerminalTheme.monoFamily,
-              fontSize: 12,
-              color: TerminalTheme.nightMuted,
-            ),
-          ),
-        ),
-        const Expanded(
-          child: Divider(color: TerminalTheme.nightLine, thickness: 1),
-        ),
-      ],
     );
   }
 }
