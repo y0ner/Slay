@@ -74,7 +74,7 @@ Slay brings your day, your focus, and your personal finances together in one pla
 ### Tasks & Categories
 
 - **My Day**: Smart view dedicated to tasks scheduled for today or with a reminder set for today. Includes a real-time pending counter, drag-and-drop reordering, pull-to-refresh, swipe right to mark complete, and swipe left to edit.
-- **Category management**: 8 customizable color palettes with drag-and-drop ordering, creation, editing, and deletion.
+- **Category management**: 8 colors with drag-and-drop ordering, creation, editing, and deletion.
 - **Subtasks & batch actions**: Create, mark, and remove subtasks per item. View completed tasks with one-tap reactivation or permanent deletion, plus batch cleanup of completed items within any category.
 - **Enriched task cards**: Card displays sequential position index, subtask completion count, due date / reminder chips, and accumulated focus time. Includes one-tap title copying to clipboard and direct "Send to Focus".
 
@@ -82,10 +82,10 @@ Slay brings your day, your focus, and your personal finances together in one pla
 
 - **3-step setup wizard**: Configure total session duration (with 5, 15, and 30-minute quick presets), interval count (1 to 12 intervals), and break duration (0 to 30 minutes) with a live summary of total real time.
 - **Automatic phase progression**: Work &rarr; break phases transition automatically, with controls to pause, resume, skip breaks, or stop early.
-- **Wall-clock precision**: Timer tracks elapsed real-world time and survives device backgrounding, system sleep, and app process termination.
+- **Wall-clock precision**: Timer tracks elapsed real-world time and survives backgrounding and force-closing the app.
 - **Session wrap-up**: Upon timer completion, choose to mark the associated task as done, request extra focus time, or restart the timer.
 - **Local session history**: Detailed "Registro" history view grouped by task, stored strictly on your local device.
-- **Persistent notification**: Runs an Android foreground service showing ongoing timer status and live countdown.
+- **Persistent notification**: On Android a foreground service keeps the session alive and shows the task you are focusing on.
 
 ### Calendar & Reminders
 
@@ -97,7 +97,7 @@ Slay brings your day, your focus, and your personal finances together in one pla
 
 - **Comprehensive ledger**: Track income, expenses, and account transfers (with optional transfer fee recording). Always rendered in dark theme for visual comfort.
 - **Multi-account structure**: Cash, Bank, and Credit Card accounts with customizable initial balances (supporting negative amounts for liabilities), hide toggles, and custom ordering.
-- **Customizable categories**: Income and expense categories with emoji icon pickers, custom ordering, and editing.
+- **Customizable categories**: Income and expense categories with emoji icons, custom ordering, and editing.
 - **Custom keypad & calculator**: Integrated on-screen numeric keypad with thousands separators and full calculator capabilities (+, −, ×, ÷ with operator precedence), fully mapped to physical keyboards on desktop.
 - **Timeline views**: Daily, Calendar, and Monthly transaction navigation with a sticky summary banner displaying Income, Expenses, and Net Balance.
 - **Search & multi-selection**: Instant text search, multi-criteria filtering by account, category, and date range, plus multi-selection mode with batch deletion.
@@ -115,14 +115,14 @@ Slay brings your day, your focus, and your personal finances together in one pla
 
 - **Theme options**: System, Light, and Dark mode support for task management (Finances remains in dark mode by design).
 - **Session safety**: Logout securely wipes local device finance cache.
-- **Desktop optimizations**: Responsive layout with proportional width distribution across navigation bars, compact category list on Linux, 1280×720 default window dimensions, and desktop keyboard shortcuts for financial entries.
+- **Desktop optimizations**: Responsive layout with proportional width distribution across navigation bars, compact category list on Linux, 1280×720 default window dimensions, and physical keyboard support in Finances (numbers, Enter, Esc).
 
 ## Known limitations
 
 - Task reminders only trigger system audio and notification banners on Android (desktop notifications are not supported on Linux and Windows).
 - Subtasks and task reordering currently require an active internet connection.
 - The Finances module operates exclusively in Colombian Peso (COP) and does not utilize real-time WebSocket subscriptions (data refreshes upon opening the screen, network reconnection, or tapping "Sync now").
-- The application user interface is available only in Spanish; system date dialogs adhere to system platform defaults (English).
+- The application user interface is available only in Spanish; system date and time pickers are shown in English.
 - Creating a free account (email and password) is required to access the application.
 
 ## Download & installation
@@ -160,13 +160,13 @@ Expected certificate details:
 | :--- | :--- |
 | `INTERNET` | Connect to Supabase backend for authentication, database synchronization, and Realtime events. |
 | `ACCESS_NETWORK_STATE` | Detect network transitions to switch between offline queue buffering and cloud synchronization. |
-| `POST_NOTIFICATIONS` | Deliver task reminders and active Pomodoro countdown notifications on Android 13+. |
+| `POST_NOTIFICATIONS` | Deliver task reminders, Focus phase alerts, and the persistent Focus notification on Android 13+. |
 | `SCHEDULE_EXACT_ALARM` | Schedule exact alarms for task reminders at the precise user-specified time. |
-| `USE_EXACT_ALARM` | Allow exact alarm scheduling on Android 14+ (`targetSdk 34+`). |
+| `USE_EXACT_ALARM` | Exact alarms for task reminders (Android 13+). |
 | `RECEIVE_BOOT_COMPLETED` | Automatically reschedule pending task reminders when the device finishes rebooting. |
 | `READ_CALENDAR` | Read device calendar entries when the user explicitly enables optional calendar synchronization. |
 | `WRITE_CALENDAR` | Create and remove device calendar events corresponding to scheduled tasks. |
-| `FOREGROUND_SERVICE` | Keep the Pomodoro countdown timer alive in the background with an active notification. |
+| `FOREGROUND_SERVICE` | Keep the Focus session alive with a persistent notification showing the active task. |
 | `FOREGROUND_SERVICE_SPECIAL_USE` | Declare specialized foreground service usage compliance on Android 14+. |
 | `WAKE_LOCK` | Wake the processor briefly to ensure timely delivery of alarms and notifications. |
 | `VIBRATE` | Vibrate the device when task reminders and timer alerts trigger. |
@@ -209,7 +209,7 @@ Expected certificate details:
      - `supabase/migrations/002_rls.sql` (Row Level Security policies)
      - `supabase/migrations/004_auto_user_id.sql` (trigger for automatic `user_id` assignment)
      - `supabase/migrations/006_realtime_publication.sql` (Realtime publication setup)
-     - `supabase/migrations/007_finance_module.sql` (finance schema, enums, triggers, and RLS)
+     - `supabase/migrations/007_finance_module.sql` (finance tables, triggers and RLS)
      *(Note: `003` and `005` are intended exclusively for legacy data migration from Google Sheets).*
    - Copy `.env.example` to `.env` and configure your API credentials:
      ```bash
@@ -280,7 +280,7 @@ If `android/key.properties` is absent, release builds will be signed with the de
 - **Charts & visualizations**: `fl_chart` 0.69.2
 - **Calendar widgets**: `table_calendar` 3.1.3
 - **Notifications & background tasks**: `flutter_local_notifications` 17.2.4, `device_calendar` 4.3.3, `flutter_foreground_task` 8.17.0
-- **System & network**: `connectivity_plus` 6.1.5, `shared_preferences` 2.5.3, `wakelock_plus` 1.2.8
+- **System & network**: `connectivity_plus` 6.1.5, `shared_preferences` 2.5.3
 - **Typography**: Geist Mono and Geist Pixel fonts (SIL Open Font License)
 
 ### Architecture overview
@@ -308,7 +308,7 @@ The project was developed with programming AI agents under the author's direct t
 - The **Finances module** was implemented by a DeepSeek agent in 7 progressive layers (branches `feature/finance-capa-0` through `feature/finance-capa-6`) based on a formal written specification (`docs/desarrollo/guia-finanzas.md`).
 - The **v1.0.0 release preparation** was orchestrated by a lead agent (Claude Code) delegating tasks to worker agents (Gemini CLI `agy`), each isolated in dedicated git worktrees with strict code review, static analysis, and automated test validation before merging into `dev`.
 
-Every feature and bug fix was verified on a physical Android device and Linux desktop before publication.
+Changes are tested on a physical Android phone and on Linux before each release.
 
 ## Contributing
 

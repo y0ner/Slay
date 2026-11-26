@@ -5,7 +5,7 @@ Funciones principales:
 Mi Día y tareas:
 - Vista Mi Día con filtro automático diario, reordenamiento por arrastre y deslizar para refrescar.
 - Gestos rápidos: desliza a la derecha para completar y a la izquierda para editar.
-- Categorías con 8 colores personalizables, reordenamiento y subtareas.
+- Categorías con 8 colores, reordenamiento y subtareas.
 - Tarjetas de tarea enriquecidas con número de orden, avance de subtareas, fecha, recordatorio y tiempo de foco acumulado.
 - Copia rápida de títulos y botón directo «Enviar a Foco».
 - Vista de tareas completadas con reactivación y borrado en lote.
@@ -13,8 +13,8 @@ Mi Día y tareas:
 Foco (Pomodoro):
 - Asistente de 3 pasos con atajos de duración (5, 15, 30 min), 1 a 12 intervalos y descansos de 0 a 30 min.
 - Transición automática entre trabajo y descanso, con controles para pausar, reanudar o saltar descansos.
-- Temporizador basado en reloj real que sobrevive a segundo plano y cierres de la app.
-- Notificación persistente en Android mediante servicio en primer plano con tiempo en vivo.
+- Temporizador basado en reloj real que sobrevive al segundo plano y al cierre forzado de la app.
+- Notificación persistente en Android mediante servicio en primer plano que mantiene viva la sesión y muestra la tarea activa.
 - Historial local de sesiones agrupado por tarea.
 
 Calendario y recordatorios:
@@ -25,7 +25,7 @@ Calendario y recordatorios:
 Finanzas personales (tema oscuro):
 - Registro de ingresos, gastos y transferencias entre cuentas (con comisión).
 - Cuentas de Efectivo, Banco y Tarjeta con saldo inicial (admite saldo negativo para deudas) y reordenamiento.
-- Categorías con iconos emoji personalizables.
+- Categorías personalizadas con íconos emoji.
 - Teclado numérico propio con calculadora integrada (+, −, ×, ÷) con precedencia de operadores y soporte de teclado físico.
 - Vistas de transacciones Diario, Calendario y Mensual.
 - Banner superior con resumen de Ingresos, Gastos y Balance.

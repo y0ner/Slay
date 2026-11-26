@@ -5,7 +5,7 @@ Key features:
 Tasks & My Day:
 - My Day view with automatic daily filtering, drag-and-drop reordering, and pull-to-refresh.
 - Swipe gestures: swipe right to complete tasks, swipe left to edit.
-- Categories with 8 custom colors, reordering, and subtasks support.
+- Categories with 8 colors, reordering, and subtasks support.
 - Enriched task cards with order numbers, subtask progress, due date, reminders, and focus time tracking.
 - Fast title copying and one-tap "Send to Focus".
 - Completed tasks view with reactivation and batch deletion.
@@ -13,8 +13,8 @@ Tasks & My Day:
 Focus (Pomodoro):
 - 3-step setup wizard with quick duration shortcuts (5, 15, 30 min), 1–12 intervals, and 0–30 min breaks.
 - Automatic work and break transitions with pause, resume, and skip controls.
-- Wall-clock timer that survives backgrounding and app restarts.
-- Persistent Android foreground service notification with live timer display.
+- Wall-clock timer that survives backgrounding and force-closing the app.
+- Persistent Android foreground service notification keeping the session alive and showing the active task.
 - Local focus session history grouped by task.
 
 Calendar & Reminders:

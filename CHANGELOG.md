@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Unified cross-platform application**: first public release for Android, Linux, and Windows, replacing previous standalone implementations (Android in Kotlin/Jetpack Compose and desktop in Compose Multiplatform) with a single Flutter codebase.
 - **Tasks & My Day**:
   - My Day view with automatic filtering of tasks due or scheduled for today, pending task counter, drag-and-drop reordering, swipe right to complete, swipe left to edit, and pull-to-refresh.
-  - Categories with 8 custom colors, full management (create, edit, delete, reorder), subtasks support, and batch deletion of completed category tasks.
+  - Categories with 8 colors, full management (create, edit, delete, reorder), subtasks support, and batch deletion of completed category tasks.
   - Enriched task cards featuring item ordering index, subtask progress, due date / reminder badges, focus time spent, quick title copying, and direct "Send to Focus" action.
   - Dedicated completed tasks view with reactivation and permanent deletion options.
 - **Focus timer (Pomodoro)**:
@@ -21,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Wall-clock time tracking that persists accurately through app backgrounding and process termination.
   - Session completion actions: mark associated task as done, request extra focus time, or restart.
   - Local session history ("Registro") grouped by task.
-  - Persistent Android foreground service notification with live status updates.
+  - Persistent Android foreground service notification keeping the session alive and showing the active task.
 - **Calendar & reminders**:
   - Month, 2-week, and week calendar views with daily task indicators and quick "Today" shortcut.
   - Exact Android alarm scheduling with inexact fallback, restored on device reboot (`RECEIVE_BOOT_COMPLETED`).

@@ -74,7 +74,7 @@ Slay reúne tu día, tu foco y tus finanzas personales en un solo lugar. Desarro
 ### Tareas y categorías
 
 - **Mi Día**: Vista inteligente para las tareas cuya fecha o recordatorio caen hoy. Incluye contador de pendientes en tiempo real, reordenamiento por arrastre, deslizar hacia abajo para refrescar, deslizar a la derecha para completar y a la izquierda para editar.
-- **Gestión de categorías**: 8 paletas de colores personalizables con reordenamiento, creación, edición y eliminación de categorías.
+- **Gestión de categorías**: 8 colores con reordenamiento, creación, edición y eliminación de categorías.
 - **Subtareas y acciones en lote**: Creación, marcado y borrado de subtareas por elemento. Vista de tareas completadas para reactivarlas o eliminarlas de forma definitiva, además de borrado en lote de tareas tachadas dentro de una categoría.
 - **Tarjetas enriquecidas**: Muestran el número de orden correlativo, avance de subtareas, insignias de fecha/recordatorio y tiempo acumulado de foco. Permiten copiar el título al portapapeles con un toque y cuentan con acceso directo para «Enviar a Foco».
 
@@ -82,10 +82,10 @@ Slay reúne tu día, tu foco y tus finanzas personales en un solo lugar. Desarro
 
 - **Asistente de configuración de 3 pasos**: Ajuste de minutos totales (con atajos rápidos de 5, 15 y 30 min), cantidad de intervalos (1 a 12) y duración de descansos (0 a 30 min), con cálculo del tiempo real total de la sesión.
 - **Transición automática de fases**: Alternancia automática entre trabajo y descanso, con controles para pausar, reanudar, saltar descansos o detener la sesión.
-- **Precisión basada en reloj real**: El temporizador mide el tiempo real transcurrido y sobrevive al segundo plano, al reposo del sistema y al cierre forzado de la app.
+- **Precisión basada en reloj real**: El temporizador mide el tiempo real transcurrido y sobrevive al segundo plano y al cierre forzado de la app.
 - **Finalización de sesión**: Al terminar el tiempo, permite marcar la tarea asociada como completada, solicitar minutos adicionales de foco o reiniciar la sesión.
 - **Historial local**: Registro detallado de sesiones agrupado por tarea, conservado exclusivamente en el dispositivo.
-- **Notificación persistente**: Servicio en primer plano en Android que muestra el estado activo y la cuenta regresiva en vivo.
+- **Notificación persistente**: En Android, un servicio en primer plano mantiene viva la sesión y muestra la tarea en la que te concentras.
 
 ### Calendario y recordatorios
 
@@ -97,7 +97,7 @@ Slay reúne tu día, tu foco y tus finanzas personales en un solo lugar. Desarro
 
 - **Libro contable completo**: Registro de ingresos, gastos y transferencias entre cuentas (con posibilidad de registrar comisión de transferencia). Diseñado exclusivamente en tema oscuro para máxima legibilidad.
 - **Estructura multicuentas**: Cuentas de Efectivo, Banco y Tarjeta de crédito con saldo inicial personalizable (admite saldo negativo para pasivos y deudas), opción de ocultar y reordenamiento.
-- **Categorías personalizadas**: Categorías de ingresos y gastos con selector de iconos emoji, edición y orden personalizado.
+- **Categorías personalizadas**: Categorías de ingresos y gastos con íconos emoji, edición y orden personalizado.
 - **Teclado numérico y calculadora**: Teclado numérico integrado en pantalla con separador de miles y calculadora completa (+, −, ×, ÷ con precedencia de operaciones), compatible con teclado físico en escritorio.
 - **Vistas temporales**: Navegación de transacciones en vistas Diario, Calendario y Mensual, acompañadas de un banner superior con el resumen de Ingresos, Gastos y Balance neto.
 - **Búsqueda y filtros**: Búsqueda por texto, filtrado combinado por cuenta, categoría y rango de fechas, junto con modo de selección múltiple para borrado en lote.
@@ -115,14 +115,14 @@ Slay reúne tu día, tu foco y tus finanzas personales en un solo lugar. Desarro
 
 - **Temas**: Soporte para tema Claro, Oscuro o del Sistema en el gestor de tareas (el módulo de Finanzas se mantiene en tema oscuro por diseño).
 - **Cierre de sesión seguro**: Al cerrar sesión se eliminan los datos locales de finanzas del dispositivo.
-- **Adaptaciones para escritorio**: Interfaz responsiva con distribución equitativa del ancho en barras de navegación, lista compacta de categorías en Linux, ventana inicial de 1280×720 y atajos de teclado físico para el módulo financiero.
+- **Adaptaciones para escritorio**: Interfaz responsiva con distribución equitativa del ancho en barras de navegación, lista compacta de categorías en Linux, ventana inicial de 1280×720 y soporte de teclado físico en Finanzas (números, Enter, Esc).
 
 ## Limitaciones conocidas
 
 - Los recordatorios de tareas solo emiten sonidos y notificaciones en Android (no se emiten notificaciones de escritorio en Linux ni en Windows).
 - Las subtareas y el reordenamiento de tareas requieren actualmente una conexión activa a internet.
 - El módulo de Finanzas opera exclusivamente en pesos colombianos (COP) y no cuenta con sincronización en tiempo real por WebSockets (los datos se actualizan al entrar a la pantalla, al reconectar la red o al pulsar «Sincronizar ahora»).
-- La interfaz de usuario está disponible únicamente en español; los selectores de fecha del sistema se muestran según el idioma del sistema operativo (inglés).
+- La interfaz de usuario está disponible únicamente en español; los selectores de fecha y hora del sistema salen en inglés.
 - Es necesario crear una cuenta gratuita (correo y contraseña) para utilizar la aplicación.
 
 ## Descarga e instalación
@@ -160,13 +160,13 @@ Datos esperados del certificado:
 | :--- | :--- |
 | `INTERNET` | Conexión con el servidor Supabase para autenticación, sincronización de base de datos y eventos en tiempo real. |
 | `ACCESS_NETWORK_STATE` | Detección del estado de la conexión para alternar entre el almacenamiento en cola local y la sincronización en la nube. |
-| `POST_NOTIFICATIONS` | Envío de alertas de recordatorios de tareas y notificación en vivo del temporizador Pomodoro en Android 13+. |
+| `POST_NOTIFICATIONS` | Envío de recordatorios de tareas, avisos de fase de Foco y la notificación persistente de Foco en Android 13+. |
 | `SCHEDULE_EXACT_ALARM` | Programación de alarmas del sistema a la hora exacta configurada por el usuario. |
-| `USE_EXACT_ALARM` | Garantizar la ejecución de alarmas exactas en Android 14+ (`targetSdk 34+`). |
+| `USE_EXACT_ALARM` | Alarmas exactas para los recordatorios (Android 13+). |
 | `RECEIVE_BOOT_COMPLETED` | Reprogramar de forma automática los recordatorios pendientes tras reiniciar el teléfono. |
 | `READ_CALENDAR` | Consultar los calendarios del dispositivo cuando el usuario activa voluntariamente la sincronización. |
 | `WRITE_CALENDAR` | Crear y eliminar eventos en el calendario del teléfono correspondientes a las tareas programadas. |
-| `FOREGROUND_SERVICE` | Mantener el temporizador de Foco en ejecución en segundo plano junto con su notificación activa. |
+| `FOREGROUND_SERVICE` | Mantener viva la sesión de Foco con una notificación persistente que muestra la tarea activa. |
 | `FOREGROUND_SERVICE_SPECIAL_USE` | Declarar el uso especializado de servicios en primer plano en conformidad con Android 14+. |
 | `WAKE_LOCK` | Activar brevemente el procesador para garantizar la entrega puntual de alarmas y notificaciones. |
 | `VIBRATE` | Hacer vibrar el dispositivo al dispararse recordatorios de tareas o alertas del temporizador. |
@@ -209,7 +209,7 @@ Datos esperados del certificado:
      - `supabase/migrations/002_rls.sql` (políticas de seguridad Row Level Security)
      - `supabase/migrations/004_auto_user_id.sql` (disparador para asignación automática de `user_id`)
      - `supabase/migrations/006_realtime_publication.sql` (publicación para eventos en tiempo real)
-     - `supabase/migrations/007_finance_module.sql` (esquema de finanzas, tipos enum, disparadores y RLS)
+     - `supabase/migrations/007_finance_module.sql` (tablas de Finanzas, triggers y RLS)
      *(Nota: `003` y `005` son scripts exclusivos para la migración histórica de datos desde Google Sheets).*
    - Copia la plantilla `.env.example` a `.env` y configura tus claves:
      ```bash
@@ -280,7 +280,7 @@ Si no defines `android/key.properties`, la compilación release se firmará con 
 - **Gráficos y visualización**: `fl_chart` 0.69.2
 - **Componentes de calendario**: `table_calendar` 3.1.3
 - **Notificaciones y tareas en segundo plano**: `flutter_local_notifications` 17.2.4, `device_calendar` 4.3.3, `flutter_foreground_task` 8.17.0
-- **Sistema y conectividad**: `connectivity_plus` 6.1.5, `shared_preferences` 2.5.3, `wakelock_plus` 1.2.8
+- **Sistema y conectividad**: `connectivity_plus` 6.1.5, `shared_preferences` 2.5.3
 - **Tipografía**: Fuentes Geist Mono y Geist Pixel (SIL Open Font License)
 
 ### Resumen de arquitectura
@@ -308,7 +308,7 @@ El proyecto fue desarrollado con agentes de inteligencia artificial bajo el lide
 - El **módulo de Finanzas** fue programado por un agente DeepSeek a lo largo de 7 capas incrementales (ramas `feature/finance-capa-0` a `feature/finance-capa-6`) siguiendo una especificación técnica formal (`docs/desarrollo/guia-finanzas.md`).
 - La **preparación de esta versión v1.0.0** fue coordinada por un agente jefe (Claude Code) delegando tareas a agentes trabajadores (Gemini CLI `agy`), cada uno en su propio worktree de git con estricta revisión de código, análisis estático y pruebas automatizadas antes de la integración en `dev`.
 
-Cada funcionalidad y corrección fue probada en un teléfono físico con Android real y en entorno de escritorio Linux antes de publicarse.
+Los cambios se prueban en un teléfono Android real y en Linux antes de cada lanzamiento.
 
 ## Contribuir
 
