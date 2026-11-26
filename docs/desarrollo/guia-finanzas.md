@@ -3,7 +3,7 @@
 **Rol de DeepSeek:** Desarrollador Junior Flutter  
 **Rol del Usuario (Yoner):** Tech Lead / Revisor de PRs / Aprobador Visual  
 **Estado de la aplicación base (Slay):** 100% Funcional en Producción. Cero tolerancia a regresiones.  
-**Ubicación del Proyecto:** `/home/yoner/Desktop/Projects/slay-flutter`
+**Ubicación del Proyecto:** `~/Desktop/Projects/slay-flutter`
 
 ---
 
