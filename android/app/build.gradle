@@ -20,6 +20,13 @@ android {
         jvmTarget = JavaVersion.VERSION_1_8
     }
 
+    // El lint vital de la release carga el classpath de pruebas de los
+    // plugins, y Jetifier falla con librerías compiladas para Java 21+
+    // (bcprov-jdk18on, byte-buddy). El análisis lo cubre `flutter analyze`.
+    lint {
+        checkReleaseBuilds = false
+    }
+
     defaultConfig {
         applicationId = "com.y0ner.slay_flutter"
         minSdk = flutter.minSdkVersion
