@@ -129,7 +129,7 @@ Slay reúne tu día, tu foco y tus finanzas personales en un solo lugar. Desarro
 
 - **Última APK**: Descarga [`slay-v1.0.0-arm64.apk`](https://github.com/y0ner/slay-flutter/releases/latest) desde [GitHub Releases](https://github.com/y0ner/slay-flutter/releases/latest).
 - **Descarga directa desde la web**: Disponible en la página web oficial en [https://slay-tareas.vercel.app/slay-v1.0.0-arm64.apk](https://slay-tareas.vercel.app/slay-v1.0.0-arm64.apk).
-- **Tamaño del paquete**: {{TAMANO}} (arm64).
+- **Tamaño del paquete**: 25 MB (arm64).
 - **Requisitos**: Android 7.0 o superior (`minSdk 24`, `targetSdk 36`).
 - **Escritorio**: Las versiones para Linux y Windows pueden compilarse y ejecutarse desde el código fuente (`./run.sh linux`, `./run.sh install-linux`, `flutter run -d windows`).
 
