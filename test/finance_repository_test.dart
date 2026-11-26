@@ -30,7 +30,7 @@ void main() {
 
   Future<FinanceCategory> categoryOf(FinanceCategoryType type) async {
     final list = await categories.getCategories(type: type);
-    return list.firstWhere((c) => c.name == 'Other');
+    return list.first;
   }
 
   group('Saldos de cuenta', () {
@@ -300,24 +300,24 @@ void main() {
   });
 
   group('Siembra de categorías', () {
-    test('crea las 25 categorías de los screenshots sin duplicarlas', () async {
+    test('crea las 18 categorías iniciales sin duplicarlas', () async {
       final seeded = await categories.getCategories();
-      expect(seeded.length, 25);
+      expect(seeded.length, 18);
       expect(
         seeded.where((c) => c.type == FinanceCategoryType.income).length,
-        10,
+        6,
       );
       expect(
         seeded.where((c) => c.type == FinanceCategoryType.expense).length,
-        15,
+        12,
       );
-      expect(seeded.any((c) => c.name == 'Gasolina ⛽'), isTrue);
-      expect(seeded.any((c) => c.name == 'Beca 🎓'), isTrue);
+      expect(seeded.any((c) => c.name == 'Comida 🍔'), isTrue);
+      expect(seeded.any((c) => c.name == 'Salario 💼'), isTrue);
       expect(seeded.every((c) => c.color != null), isTrue);
 
       await categories.ensureSeeded();
 
-      expect((await categories.getCategories()).length, 25);
+      expect((await categories.getCategories()).length, 18);
     });
   });
 
