@@ -1,0 +1,7 @@
+Initial release (v1.0.0):
+- Tasks & My Day with reordering, subtasks, and category colors.
+- Focus Pomodoro timer with persistent notification and history.
+- Calendar views and exact Android task reminders with boot restore.
+- Personal finances with accounts, custom keypad, and statistics.
+- Offline-first SQLite queue with real-time Supabase synchronization.
+- Light/dark themes and desktop adaptations for Linux and Windows.

@@ -1,0 +1,47 @@
+Slay brings your day, your focus, and your personal finances together in one place. Built with Flutter, backed by Supabase, and powered by an offline SQLite cache, Slay keeps you productive whether you are online or disconnected.
+
+Key features:
+
+Tasks & My Day:
+- My Day view with automatic daily filtering, drag-and-drop reordering, and pull-to-refresh.
+- Swipe gestures: swipe right to complete tasks, swipe left to edit.
+- Categories with 8 custom colors, reordering, and subtasks support.
+- Enriched task cards with order numbers, subtask progress, due date, reminders, and focus time tracking.
+- Fast title copying and one-tap "Send to Focus".
+- Completed tasks view with reactivation and batch deletion.
+
+Focus (Pomodoro):
+- 3-step setup wizard with quick duration shortcuts (5, 15, 30 min), 1–12 intervals, and 0–30 min breaks.
+- Automatic work and break transitions with pause, resume, and skip controls.
+- Wall-clock timer that survives backgrounding and app restarts.
+- Persistent Android foreground service notification with live timer display.
+- Local focus session history grouped by task.
+
+Calendar & Reminders:
+- Month, 2-week, and week calendar views with daily task indicators.
+- Android exact alarms with inexact fallback, automatically rescheduled on device reboot.
+- Optional synchronization with device calendar (adds events with start and 10-minute alerts).
+
+Personal Finances (Dark Theme):
+- Income, expense, and account transfer tracking (with transfer fees).
+- Cash, Bank, and Card accounts with initial balances (supports debt) and reordering.
+- Custom categories with emoji icons.
+- Built-in calculator keypad (+, −, ×, ÷) with operator precedence and physical keyboard support.
+- Daily, Calendar, and Monthly transaction views.
+- Top summary banner showing Income, Expenses, and Balance.
+- Search and multi-filter by account, category, and date range, plus multi-selection batch deletion.
+- Category expense breakdown pie chart and 6-month balance trend analytics in Colombian Pesos (COP).
+
+Offline Sync & Cloud Backup:
+- Instant local loading powered by SQLite (Drift).
+- Changes made offline are saved locally and synced automatically upon reconnection.
+- Real-time updates for tasks and categories across connected devices.
+- Visual connectivity indicator pill.
+
+Privacy & Security:
+- Zero telemetry, zero analytics, zero ads: no Firebase, no Sentry, no tracking SDKs.
+- Direct connection to Supabase protected by Row Level Security (RLS) — each user can only read and write their own data.
+- Sensitive local data like focus history and preferences remain on your device.
+
+Note:
+Using Slay requires creating a free account (email and password) to back up your data and sync across devices.

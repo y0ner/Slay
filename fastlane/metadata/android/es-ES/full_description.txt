@@ -1,0 +1,47 @@
+Slay reúne tu día, tu foco y tus finanzas personales en un solo lugar. Desarrollada con Flutter, respaldada por Supabase y con almacenamiento local en SQLite, Slay te ayuda a dominar tu día tanto con conexión como sin ella.
+
+Funciones principales:
+
+Mi Día y tareas:
+- Vista Mi Día con filtro automático diario, reordenamiento por arrastre y deslizar para refrescar.
+- Gestos rápidos: desliza a la derecha para completar y a la izquierda para editar.
+- Categorías con 8 colores personalizables, reordenamiento y subtareas.
+- Tarjetas de tarea enriquecidas con número de orden, avance de subtareas, fecha, recordatorio y tiempo de foco acumulado.
+- Copia rápida de títulos y botón directo «Enviar a Foco».
+- Vista de tareas completadas con reactivación y borrado en lote.
+
+Foco (Pomodoro):
+- Asistente de 3 pasos con atajos de duración (5, 15, 30 min), 1 a 12 intervalos y descansos de 0 a 30 min.
+- Transición automática entre trabajo y descanso, con controles para pausar, reanudar o saltar descansos.
+- Temporizador basado en reloj real que sobrevive a segundo plano y cierres de la app.
+- Notificación persistente en Android mediante servicio en primer plano con tiempo en vivo.
+- Historial local de sesiones agrupado por tarea.
+
+Calendario y recordatorios:
+- Vistas de mes, 2 semanas y semana con indicadores de tareas por día.
+- Alarmas exactas en Android con respaldo inexacto, reprogramadas automáticamente al reiniciar el celular.
+- Sincronización opcional con el calendario del teléfono (agrega eventos con avisos al inicio y 10 minutos antes).
+
+Finanzas personales (tema oscuro):
+- Registro de ingresos, gastos y transferencias entre cuentas (con comisión).
+- Cuentas de Efectivo, Banco y Tarjeta con saldo inicial (admite saldo negativo para deudas) y reordenamiento.
+- Categorías con iconos emoji personalizables.
+- Teclado numérico propio con calculadora integrada (+, −, ×, ÷) con precedencia de operadores y soporte de teclado físico.
+- Vistas de transacciones Diario, Calendario y Mensual.
+- Banner superior con resumen de Ingresos, Gastos y Balance.
+- Búsqueda y filtros por cuenta, categoría y rango de fechas, con selección múltiple y borrado en lote.
+- Gráficos de torta de gastos por categoría y estadísticas de saldo de 6 meses en pesos colombianos (COP).
+
+Sincronización y modo sin conexión:
+- Carga instantánea desde la base de datos local SQLite (Drift).
+- Los cambios realizados sin conexión se guardan localmente y se suben de forma automática al reconectar.
+- Actualización en tiempo real de tareas y categorías entre dispositivos.
+- Indicador visual animado de estado de red.
+
+Privacidad y seguridad:
+- Sin analítica, sin rastreadores y sin anuncios: sin Firebase, sin Sentry ni SDKs invasivos.
+- Conexión directa a Supabase protegida mediante políticas Row Level Security (RLS): cada usuario solo puede acceder a sus propios datos.
+- El historial de foco y las preferencias del usuario permanecen en el dispositivo.
+
+Nota:
+Para utilizar Slay se requiere crear una cuenta gratuita (correo y contraseña) para respaldar tus datos y sincronizarlos entre dispositivos.
