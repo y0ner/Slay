@@ -578,7 +578,7 @@ class _MoreSection extends ConsumerWidget {
             const _InfoRow(label: 'Moneda', value: 'COP · Peso colombiano'),
             const _InfoRow(
               label: 'Datos',
-              value: 'Guardados en este dispositivo',
+              value: 'Sincronizados con tu cuenta',
             ),
           ],
         ),

@@ -1,75 +1,79 @@
-# Workflow de contribución · Slay Flutter
+> **AI agents:** follow every rule and architectural constraint in [`AGENTS.md`](AGENTS.md) before making changes.
 
-## Convención de ramas
+# Contributing to Slay
 
-Cada corrección / feature va en una **rama paralela a `main`** y se valida
-antes de mergear. No usamos Pull Requests — los merges son locales
-(`git merge --no-ff`) una vez que la corrección está probada en el celu
-o desktop.
+Thank you for your interest in contributing to **Slay**, a cross-platform task manager, focus timer, and personal finances application built with Flutter and backed by Supabase with offline support.
 
-### Tipos de rama
+## Reporting bugs
 
-| Prefijo | Uso | Ejemplo |
-|---|---|---|
-| `fix/` | Bugfix puntual | `fix/offline-mode-no-funciona` |
-| `feat/` | Feature nueva | `feat/pomodoro-improvements` |
-| `chore/` | Mantenimiento / refactor | `chore/migrate-drift-schema-v3` |
-| `docs/` | Sólo documentación | `docs/update-readme-troubleshooting` |
+When reporting an issue on GitHub, please provide:
 
-### Flujo
+1. **Steps to reproduce** the issue clearly and concisely.
+2. **Connectivity state**: indicate whether the problem occurred while connected to the internet, offline, or during network transitions.
+3. **Target platform & environment**:
+   - For Android: Android version (e.g., Android 13, 14), device model, and architecture (`arm64-v8a`, etc.).
+   - For Linux or Windows: distribution / OS release.
+4. **Expected vs. actual behavior**, including relevant log snippets or error messages shown in the application.
 
-```bash
-# 1. Asegurarse de estar en main actualizado
-git checkout main
-git pull
+## Proposing changes (Pull Requests)
 
-# 2. Crear rama desde main
-git checkout -b fix/<descripcion>
+1. **Branching model**:
+   - Create your working branch from `dev`:
+     ```bash
+     git checkout dev
+     git pull
+     git checkout -b <prefix>/<short-description>
+     ```
+   - Allowed branch prefixes:
+     - `fix/`: targeted bug fixes.
+     - `feat/`: new features.
+     - `chore/`: maintenance, refactoring, dependencies.
+     - `docs/`: documentation improvements.
+   - All pull requests must target the `dev` branch. The `main` branch only receives verified merges after validation on a physical Android device and Linux desktop.
+   - Keep each pull request focused on a single task or fix.
 
-# 3. Hacer cambios, probar en el celu (./run.sh android) o desktop
-flutter analyze
-./run.sh android
+2. **Commit style**:
+   - Write commit messages in **Spanish**, matching the project history.
+   - Use the imperative mood in present tense: `"fix: ..."`, `"feat: ..."`, `"chore: ..."`.
+   - Keep the subject line under 72 characters.
+   - **No emojis** in commit titles or descriptions.
+   - **No author signatures**: do not include `Co-Authored-By` or AI attribution trailers.
 
-# 4. Commit atómico, mensaje en imperativo y sin firma
-git add -p
-git commit -m "fix: ..."
+3. **Development environment**:
+   - Install dependencies:
+     ```bash
+     flutter pub get
+     ```
+   - Generate code (Drift database, Freezed models, JSON serialization):
+     ```bash
+     dart run build_runner build --delete-conflicting-outputs
+     ```
+   - Configure local credentials:
+     ```bash
+     cp .env.example .env
+     ```
+     Provide `SUPABASE_URL` and `SUPABASE_ANON_KEY` for your Supabase instance.
+   - Run the development scripts:
+     ```bash
+     ./run.sh linux       # Run on Linux desktop
+     ./run.sh android     # Run on connected Android device
+     ./run.sh analyze     # Run static analysis
+     ./run.sh test        # Run unit tests
+     ```
 
-# 5. Validar que no rompe nada
-flutter test            # tests unitarios
-flutter build apk       # build Android (sin errores)
+4. **Verification before submitting a PR**:
+   Before opening a pull request, verify that:
+   - Static analysis passes cleanly:
+     ```bash
+     flutter analyze --no-pub
+     ```
+   - Automated tests succeed:
+     ```bash
+     flutter test
+     ```
+   - Unit tests are added in `test/` (mirroring `lib/`) for new business logic in data or domain layers.
 
-# 6. Si todo OK → merge a main sin PR
-git checkout main
-git merge --no-ff fix/<descripcion>   # preserva el historial
-git push
-
-# 7. Borrar la rama local
-git branch -d fix/<descripcion>
-```
-
-### Mensajes de commit
-
-- Imperativo, presente: "fix: ..." no "fixed ..." ni "fixes ..."
-- Sin firma de autor (Claude Code, GPT, etc.)
-- Sin emoji
-- Primera línea ≤ 72 chars
-- Cuerpo opcional con bullets explicando el "qué" y el "por qué"
-
-Ejemplos:
-```
-fix: hidratar cache local para arrancar app sin red
-feat: agregar drag-to-reorder en lista de tareas
-chore: subir AGP a 8.2.1 para compatibilidad con JDK 21
-```
-
-### ¿Por qué sin PRs?
-
-Es una app personal de un solo maintainer. Los PRs agregan fricción
-sin valor (no hay code review de un equipo). La "revisión" la hace el
-celu Android real (validación end-to-end) + `flutter analyze` + tests
-unitarios.
-
-### ¿Cuándo sí abrir un PR?
-
-Si en el futuro hay colaboradores externos, sí. Mientras tanto, el
-flujo es rama → validar → merge a main.
+5. **Security & scope constraints**:
+   - **Never commit secrets**: `.env`, `android/key.properties`, release keystores (`.jks`), and Supabase `service_role` keys must never be committed.
+   - **No database or RLS alterations** without a dedicated, approved brief.
+   - Do not add runtime dependencies without prior discussion.

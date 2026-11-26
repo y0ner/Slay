@@ -116,8 +116,18 @@ class SubTask {
       );
 }
 
+/// Fechas de `tasks` y `subtasks`.
+///
+/// La app escribe la hora de pared local SIN zona (`toIso8601String()` de un
+/// DateTime local, p. ej. "2026-11-25T18:00:00.000"); Postgres la guarda como
+/// UTC y Supabase la devuelve con "+00:00". Si se usara tal cual, el
+/// recordatorio de las 18:00 se programaría a las 18:00 UTC (13:00 en
+/// Colombia) o se descartaría por "pasado". Por eso un valor UTC se
+/// reinterpreta como hora de pared local, con los mismos campos.
 DateTime? _parseDate(dynamic v) {
   if (v == null) return null;
-  if (v is DateTime) return v;
-  return DateTime.tryParse(v.toString());
+  final d = v is DateTime ? v : DateTime.tryParse(v.toString());
+  if (d == null || !d.isUtc) return d;
+  return DateTime(d.year, d.month, d.day, d.hour, d.minute, d.second,
+      d.millisecond, d.microsecond);
 }
