@@ -52,6 +52,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Reminder time zone**: task and subtask times read back from Supabase are now treated as local wall-clock time. Before, a reminder set for 18:00 was scheduled at 18:00 UTC (13:00 in Colombia), or skipped as already past.
 - **Notification permissions on Android 13+**: task reminders now explicitly request runtime notification permissions (`POST_NOTIFICATIONS`).
 - **Authentication screen cleanup**: removed non-functional GitHub login button from login screen.
 - **Finance settings cleanup**: removed unused "Subcategorías" toggle switch from finance preferences.
