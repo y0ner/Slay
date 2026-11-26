@@ -1,0 +1,7 @@
+Lanzamiento inicial (v1.0.0):
+- Mi Día y tareas con reordenamiento, subtareas y categorías con color.
+- Temporizador Pomodoro con notificación persistente e historial.
+- Calendario y recordatorios exactos en Android con reprogramación.
+- Finanzas personales con cuentas, calculadora propia y estadísticas.
+- Modo sin conexión con SQLite y sincronización en tiempo real.
+- Temas claro/oscuro y soporte para escritorio (Linux y Windows).
