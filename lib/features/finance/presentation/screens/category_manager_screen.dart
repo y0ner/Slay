@@ -26,8 +26,6 @@ class CategoryManagerScreen extends ConsumerStatefulWidget {
 }
 
 class _CategoryManagerScreenState extends ConsumerState<CategoryManagerScreen> {
-  bool _subcategoriesEnabled = false;
-
   String get _title => widget.type == FinanceCategoryType.expense
       ? 'Categoría de gastos'
       : 'Categoría de ingresos';
@@ -94,68 +92,34 @@ class _CategoryManagerScreenState extends ConsumerState<CategoryManagerScreen> {
             ),
           ),
           data: (categories) {
-            return Column(
-              children: [
-                _buildSubcategoriesToggle(),
-                const Divider(height: 1, thickness: 1, color: FinanceColors.divider),
-                Expanded(
-                  child: categories.isEmpty
-                      ? const Center(
-                          child: Text(
-                            'No hay categorías.',
-                            style: TextStyle(
-                              fontFamily: TerminalTheme.monoFamily,
-                              color: FinanceColors.textSecondary,
-                            ),
-                          ),
-                        )
-                      : ReorderableListView.builder(
-                          physics: const BouncingScrollPhysics(),
-                          itemCount: categories.length,
-                          onReorder: (oldIndex, newIndex) =>
-                              _onReorder(categories, oldIndex, newIndex),
-                          itemBuilder: (context, index) {
-                            final cat = categories[index];
-                            return _CategoryManageTile(
-                              key: ValueKey(cat.id),
-                              category: cat,
-                              onDelete: () => _confirmDelete(cat),
-                              onEdit: () => _openCategoryDialog(category: cat),
-                            );
-                          },
-                        ),
+            if (categories.isEmpty) {
+              return const Center(
+                child: Text(
+                  'No hay categorías.',
+                  style: TextStyle(
+                    fontFamily: TerminalTheme.monoFamily,
+                    color: FinanceColors.textSecondary,
+                  ),
                 ),
-              ],
+              );
+            }
+            return ReorderableListView.builder(
+              physics: const BouncingScrollPhysics(),
+              itemCount: categories.length,
+              onReorder: (oldIndex, newIndex) =>
+                  _onReorder(categories, oldIndex, newIndex),
+              itemBuilder: (context, index) {
+                final cat = categories[index];
+                return _CategoryManageTile(
+                  key: ValueKey(cat.id),
+                  category: cat,
+                  onDelete: () => _confirmDelete(cat),
+                  onEdit: () => _openCategoryDialog(category: cat),
+                );
+              },
             );
           },
         ),
-      ),
-    );
-  }
-
-  Widget _buildSubcategoriesToggle() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      color: FinanceColors.card,
-      child: Row(
-        children: [
-          const Text(
-            'Subcategorías',
-            style: TextStyle(
-              fontFamily: TerminalTheme.monoFamily,
-              fontSize: 14,
-              color: FinanceColors.textPrimary,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const Spacer(),
-          Switch(
-            value: _subcategoriesEnabled,
-            onChanged: (val) {
-              setState(() => _subcategoriesEnabled = val);
-            },
-          ),
-        ],
       ),
     );
   }

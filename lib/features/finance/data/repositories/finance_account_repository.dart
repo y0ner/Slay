@@ -37,7 +37,7 @@ class FinanceAccountRepository {
 
   static final Uuid _uuid = Uuid();
 
-  /// Crea las tres cuentas base de los screenshots la primera vez que
+  /// Crea las tres cuentas base (Efectivo, Banco, Tarjeta) la primera vez que
   /// el módulo abre la pestaña de Cuentas o el formulario. Es idempotente
   /// y solo actúa si la tabla está completamente vacía: si el usuario ya
   /// tiene cuentas (o las creó en la Capa 4), no se toca nada.
@@ -62,7 +62,7 @@ class FinanceAccountRepository {
         FinanceAccountsCompanion.insert(
           id: 'c3000000-0000-4000-8000-000000000001',
           userId: Value(uid ?? ''),
-          name: 'Cash',
+          name: 'Efectivo',
           type: FinanceAccountType.cash.name,
           sortOrder: const Value(0),
           updatedAt: seedTimestamp,
@@ -70,7 +70,7 @@ class FinanceAccountRepository {
         FinanceAccountsCompanion.insert(
           id: 'c3000000-0000-4000-8000-000000000002',
           userId: Value(uid ?? ''),
-          name: 'Accounts',
+          name: 'Banco',
           type: FinanceAccountType.account.name,
           sortOrder: const Value(1),
           updatedAt: seedTimestamp,
@@ -78,7 +78,7 @@ class FinanceAccountRepository {
         FinanceAccountsCompanion.insert(
           id: 'c3000000-0000-4000-8000-000000000003',
           userId: Value(uid ?? ''),
-          name: 'Card',
+          name: 'Tarjeta',
           type: FinanceAccountType.card.name,
           sortOrder: const Value(2),
           updatedAt: seedTimestamp,

@@ -18,14 +18,14 @@ void main() {
     await db.close();
   });
 
-  test('siembra Cash, Accounts y Card una sola vez', () async {
+  test('siembra Efectivo, Banco y Tarjeta una sola vez', () async {
     await accounts.ensureSeeded();
 
     final seeded = await accounts.getAccounts();
     expect(seeded.length, 3);
     expect(
       seeded.map((account) => account.name),
-      containsAll(<String>['Cash', 'Accounts', 'Card']),
+      containsAll(<String>['Efectivo', 'Banco', 'Tarjeta']),
     );
     expect(
       seeded.map((account) => account.type),
