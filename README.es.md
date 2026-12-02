@@ -4,14 +4,14 @@
   <h4>Tu día, tu foco y tu dinero en un solo lugar</h4>
 
   <p>
-    <a href="https://github.com/y0ner/slay-flutter/releases/latest">
+    <a href="https://github.com/y0ner/Slay/releases/latest">
       <img src="https://img.shields.io/badge/Descargar-APK-1A1A1A?style=for-the-badge&logo=android&logoColor=white" alt="Descargar APK" />
     </a>
   </p>
 
   <p>
-    <a href="https://github.com/y0ner/slay-flutter/releases/latest">
-      <img src="https://img.shields.io/github/v/release/y0ner/slay-flutter?label=Versi%C3%B3n&color=3B6CF6" alt="Última versión" />
+    <a href="https://github.com/y0ner/Slay/releases/latest">
+      <img src="https://img.shields.io/github/v/release/y0ner/Slay?label=Versi%C3%B3n&color=3B6CF6" alt="Última versión" />
     </a>
     <a href="LICENSE">
       <img src="https://img.shields.io/badge/Licencia-GPLv3-3E63DD" alt="Licencia: GPLv3" />
@@ -38,7 +38,7 @@
 
   <p>
     <a href="https://slay-tareas.vercel.app">Sitio web</a> &bull;
-    <a href="https://github.com/y0ner/slay-flutter/releases/latest">Lanzamientos</a> &bull;
+    <a href="https://github.com/y0ner/Slay/releases/latest">Lanzamientos</a> &bull;
     <a href="CHANGELOG.md">Historial de cambios</a>
   </p>
 
@@ -127,7 +127,7 @@ Slay reúne tu día, tu foco y tus finanzas personales en un solo lugar. Desarro
 
 ## Descarga e instalación
 
-- **Última APK**: Descarga [`slay-v1.0.0-arm64.apk`](https://github.com/y0ner/slay-flutter/releases/latest) desde [GitHub Releases](https://github.com/y0ner/slay-flutter/releases/latest).
+- **Última APK**: Descarga [`slay-v1.0.0-arm64.apk`](https://github.com/y0ner/Slay/releases/latest) desde [GitHub Releases](https://github.com/y0ner/Slay/releases/latest).
 - **Descarga directa desde la web**: Disponible en la página web oficial en [https://slay-tareas.vercel.app/slay-v1.0.0-arm64.apk](https://slay-tareas.vercel.app/slay-v1.0.0-arm64.apk).
 - **Tamaño del paquete**: 25 MB (arm64).
 - **Requisitos**: Android 7.0 o superior (`minSdk 24`, `targetSdk 36`).
@@ -192,8 +192,8 @@ Datos esperados del certificado:
 
 1. Clona el repositorio e instala las dependencias:
    ```bash
-   git clone https://github.com/y0ner/slay-flutter.git
-   cd slay-flutter
+   git clone https://github.com/y0ner/Slay.git
+   cd Slay
    flutter pub get
    ```
 
@@ -286,7 +286,7 @@ Si no defines `android/key.properties`, la compilación release se firmará con 
 ### Resumen de arquitectura
 
 ```
-slay-flutter/
+Slay/
 ├── lib/
 │   ├── main.dart, app.dart            # Punto de entrada, inicialización del router y configuración del tema
 │   ├── core/                          # Enrutador con guard de sesión, config de Supabase, tokens de tema terminal
