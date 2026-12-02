@@ -356,10 +356,8 @@ Esta pantalla es el corazón operativo del módulo de finanzas.
    - Se despliega desde abajo al tocar el campo `Categoría`.
    - Cabecera: Título "Categoría", ícono de lápiz (para editar/añadir categorías) y `✕` para cerrar.
    - Rejilla de 3 columnas de botones con texto y emoji:
-     - **Categorías de Ingreso (Screenshot 14):**
-       `Other`, `Opl y juegos 🎮`, `Beca 🎓`, `Familia`, `Familia`, `Contacto`, `Temu Devolución`, `Ahorro`, `Trabajos extra 💲`, `Familia 💲`.
-     - **Categorías de Gasto (Screenshot 15):**
-       `Other`, `Colectivo 🚗`, `Hogar 🏠`, `Organización del cuarto 🛏️`, `Gasolina ⛽`, `Cuidado Personal / Imagen 👤`, `Reparación Moto 🏍️`, `Comida Rápida y Antojos 🍟 🍦`, `familia 👪`, `Desayuno 🍳`, `Almuerzo 🍛`, `Cena 🍝`, `Utiles ✏️`, `Peluquería 💈`, `Comida Saludable 🍎`.
+     - **Categorías de Ingreso (Screenshot 14):** las genéricas que siembra `lib/features/finance/data/finance_seed_categories.dart` (`Salario 💼`, `Ventas 🛒`, `Freelance 💻`, `Regalos 🎁`, `Reembolsos ↩️`, `Otros ingresos 💵`).
+     - **Categorías de Gasto (Screenshot 15):** `Comida 🍔`, `Transporte 🚌`, `Hogar 🏠`, `Servicios 💡`, `Salud 💊`, `Educación 📚`, `Ropa 👕`, `Entretenimiento 🎮`, `Cuidado personal 💈`, `Mascotas 🐾`, `Regalos 🎁`, `Otros gastos 📦`.
 
 ---
 

@@ -54,30 +54,34 @@ void main() {
       }
     });
 
-    test('ningún nombre contiene palabras personales del autor o inglés', () {
-      const forbiddenWords = [
-        'Familia',
-        'familia',
-        'Familia',
-        'Contacto',
-        'Beca',
-        'Temu',
-        'Trabajos extra',
-        'Moto',
-        'Opl',
-        'Other',
-      ];
+    test('los nombres son exactamente las categorías genéricas', () {
+      List<String> names(FinanceCategoryType type) => financeSeedCategories
+          .where((c) => c.type == type)
+          .map((c) => c.name)
+          .toList();
 
-      for (final cat in financeSeedCategories) {
-        final lowerName = cat.name.toLowerCase();
-        for (final word in forbiddenWords) {
-          expect(
-            lowerName.contains(word.toLowerCase()),
-            isFalse,
-            reason: 'La categoría "${cat.name}" contiene la palabra prohibida "$word"',
-          );
-        }
-      }
+      expect(names(FinanceCategoryType.income), [
+        'Salario 💼',
+        'Ventas 🛒',
+        'Freelance 💻',
+        'Regalos 🎁',
+        'Reembolsos ↩️',
+        'Otros ingresos 💵',
+      ]);
+      expect(names(FinanceCategoryType.expense), [
+        'Comida 🍔',
+        'Transporte 🚌',
+        'Hogar 🏠',
+        'Servicios 💡',
+        'Salud 💊',
+        'Educación 📚',
+        'Ropa 👕',
+        'Entretenimiento 🎮',
+        'Cuidado personal 💈',
+        'Mascotas 🐾',
+        'Regalos 🎁',
+        'Otros gastos 📦',
+      ]);
     });
 
     test('cada categoría tiene emoji como ícono, color de la paleta y sortOrder ordenado', () {
