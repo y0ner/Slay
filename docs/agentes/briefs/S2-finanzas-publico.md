@@ -8,7 +8,7 @@
 
 La APK v1.0.0 será pública y cualquiera podrá crear una cuenta. Hoy:
 
-1. `lib/features/finance/data/finance_seed_categories.dart` siembra a **cada usuario nuevo** 10 categorías de ingreso (ids `a1000000-0000-4000-8000-0000000000NN`, NN = 01…10) y 15 de gasto (ids `b2000000-0000-4000-8000-0000000000NN`, NN = 01…15) con nombres personales del autor ("Familia", "Familia", "Contacto", "Beca 🎓", "Temu Devolución", "Ahorro", "Trabajos extra 💲", "Reparación Moto 🏍️", "familia 👪", "Organización del cuarto 🛏️"…) y "Other" en inglés.
+1. `lib/features/finance/data/finance_seed_categories.dart` siembra a **cada usuario nuevo** 10 categorías de ingreso (ids `a1000000-0000-4000-8000-0000000000NN`, NN = 01…10) y 15 de gasto (ids `b2000000-0000-4000-8000-0000000000NN`, NN = 01…15) con nombres personales del autor y "Other" en inglés.
 2. `lib/features/finance/data/repositories/finance_account_repository.dart` (`ensureSeeded`, ~línea 44-90) siembra las cuentas "Cash", "Accounts" y "Card" (ids `c3000000-0000-4000-8000-00000000000N`, N = 1…3), en inglés.
 3. `lib/features/finance/presentation/screens/category_manager_screen.dart` muestra un interruptor "Subcategorías" (`_buildSubcategoriesToggle`, `_subcategoriesEnabled`, ~línea 29 y 136-158) que no hace nada.
 4. `lib/features/finance/presentation/screens/finance_section_overview_screen.dart` (~línea 580) dice "Datos: Guardados en este dispositivo", pero Finanzas se sincroniza con Supabase (`lib/features/finance/data/sync/finance_sync_service.dart`).
@@ -38,11 +38,11 @@ La APK v1.0.0 será pública y cualquiera podrá crear una cuenta. Hoy:
 4. Cambia el valor de "Datos" a **"Sincronizados con tu cuenta"**.
 5. Actualiza las pruebas que esperaban los nombres viejos y crea `test/finance_seed_categories_test.dart` que compruebe:
    - que todos los ids de `financeSeedCategories` pertenecen a los rangos antiguos (`a1000000-0000-4000-8000-0000000000NN` con NN ≤ 10 para ingresos; `b2000000-0000-4000-8000-0000000000NN` con NN ≤ 15 para gastos) y no se repiten;
-   - que ningún nombre contiene las palabras del autor: `Familia`, `familia`, `Familia`, `Contacto`, `Beca`, `Temu`, `Trabajos extra`, `Moto`, `Opl`, `Other`.
+   - que los nombres son exactamente los de la lista genérica del punto 1.
 
 ## Criterios de aceptación
 
-- [ ] `grep -rniE "familia|familia|familia|contacto|beca|temu|trabajos extra|reparaci|opl y|ahorro" lib/` no devuelve nada.
+- [ ] Las semillas de `lib/` solo contienen los nombres genéricos del punto 1.
 - [ ] `grep -rn "'Cash'\|'Accounts'\|'Card'\|'Other'\|Subcategorías\|_subcategoriesEnabled\|Guardados en este dispositivo" lib/` no devuelve nada.
 - [ ] Ningún id nuevo: los ids de semillas son un subconjunto de los anteriores (lo prueba `test/finance_seed_categories_test.dart`).
 - [ ] `git diff --stat release/v1.0.0` solo muestra archivos permitidos.
