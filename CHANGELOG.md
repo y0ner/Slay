@@ -58,4 +58,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Finance settings cleanup**: removed unused "Subcategorías" toggle switch from finance preferences.
 - **Storage accuracy in finances**: corrected disclaimer in finance screen to reflect cloud synchronization and offline queue capabilities instead of claiming local-only storage.
 
-[1.0.0]: https://github.com/y0ner/slay-flutter/releases/tag/v1.0.0
+[1.0.0]: https://github.com/y0ner/Slay/releases/tag/v1.0.0
