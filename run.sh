@@ -11,6 +11,7 @@
 #   ./run.sh build-apk        (Compila el APK release para celular con Supabase)
 #   ./run.sh build-linux      (Compila el bundle Release para Linux desktop)
 #   ./run.sh install-linux    (Compila e instala en ~/.local/opt/slay_flutter y Escritorio)
+#   ./run.sh build-finanzas   (Compila Slay Finanzas para web/iPhone en build/web)
 #   ./run.sh test             (Ejecuta pruebas unitarias)
 #   ./run.sh analyze          (Ejecuta análisis estático con linter)
 # ─────────────────────────────────────────────────────────────
@@ -70,6 +71,19 @@ if [ "$ACTION" = "build-apk" ] || [ "$ACTION" = "apk" ]; then
     "${@:2}"
   echo "✔ APK generado con éxito en: build/app/outputs/flutter-apk/app-release.apk"
   ls -lh build/app/outputs/flutter-apk/app-release.apk 2>/dev/null || true
+  exit 0
+fi
+
+# Slay Finanzas: app web instalable en el iPhone (entrada lib/main_finanzas.dart)
+if [ "$ACTION" = "build-finanzas" ]; then
+  echo "▶ Compilando Slay Finanzas para web..."
+  # CanvasKit va incluido para que la app también abra sin conexión.
+  flutter build web --release --no-web-resources-cdn \
+    -t lib/main_finanzas.dart \
+    --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+    --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+    "${@:2}"
+  echo "✔ Web generada en: build/web/"
   exit 0
 fi
 

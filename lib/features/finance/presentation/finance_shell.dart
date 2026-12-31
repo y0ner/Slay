@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../data/sync/finance_sync_service.dart';
 import '../theme/finance_theme.dart';
+import 'finance_standalone.dart';
 import 'widgets/finance_bottom_bar.dart';
 
 /// Shell inmersivo del módulo de Finanzas.
@@ -29,16 +30,29 @@ class FinanceShell extends ConsumerStatefulWidget {
 }
 
 class _FinanceShellState extends ConsumerState<FinanceShell> {
+  late final AppLifecycleListener _lifecycle;
+
   @override
   void initState() {
     super.initState();
+    // Al volver a la app se traen los cambios hechos en otros dispositivos.
+    _lifecycle = AppLifecycleListener(onResume: _syncInBackground);
     // Al entrar a Finanzas se intenta una sincronización en segundo plano.
     // Si no hay Supabase configurado, el provider es null y no se toca red.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final service = ref.read(financeSyncServiceProvider);
-      if (service != null) unawaited(service.syncNow());
+      if (mounted) _syncInBackground();
     });
+  }
+
+  void _syncInBackground() {
+    final service = ref.read(financeSyncServiceProvider);
+    if (service != null) unawaited(service.syncNow());
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
   }
 
   @override
@@ -53,7 +67,7 @@ class _FinanceShellState extends ConsumerState<FinanceShell> {
           bottom: false,
           child: Column(
             children: [
-              const _FinanceHeader(),
+              if (!ref.watch(financeStandaloneProvider)) const _FinanceHeader(),
               Expanded(child: widget.child),
             ],
           ),
