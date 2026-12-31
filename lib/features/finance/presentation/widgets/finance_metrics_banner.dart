@@ -61,15 +61,19 @@ class _Metric extends StatelessWidget {
           style: FinanceTextStyles.metricLabel,
         ),
         const SizedBox(height: 5),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            FinanceFormatters.formatMoney(metric.value),
-            maxLines: 1,
-            style: FinanceTextStyles.amount.copyWith(
-              color: metric.color,
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
+        // Aire lateral: con millones, los tres montos quedaban pegados.
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              FinanceFormatters.formatMoney(metric.value),
+              maxLines: 1,
+              style: FinanceTextStyles.amount.copyWith(
+                color: metric.color,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ),

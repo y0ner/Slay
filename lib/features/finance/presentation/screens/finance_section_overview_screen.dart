@@ -10,8 +10,10 @@ import '../../domain/finance_transaction.dart';
 import '../../domain/money.dart';
 import '../../theme/finance_theme.dart';
 import '../finance_providers.dart';
+import '../finance_standalone.dart';
 import '../widgets/finance_empty_state.dart';
 import '../widgets/finance_metrics_banner.dart';
+import '../widgets/finance_logout_button.dart';
 
 /// Pestañas cuyo contenido consume el shell de la Capa 1.
 enum FinanceSection { transactions, stats, accounts, more }
@@ -547,6 +549,7 @@ class _MoreSection extends ConsumerWidget {
         ref.watch(financeSyncStatusProvider).valueOrNull ??
         const FinanceSyncStatus.disabled();
     final syncService = ref.watch(financeSyncServiceProvider);
+    final standalone = ref.watch(financeStandaloneProvider);
     final list = categories.valueOrNull;
     final incomeCount = list
         ?.where((c) => c.type == FinanceCategoryType.income)
@@ -558,9 +561,11 @@ class _MoreSection extends ConsumerWidget {
     return ListView(
       padding: _pagePadding,
       children: [
-        const _PageHeading(
+        _PageHeading(
           title: 'Más',
-          subtitle: 'Opciones del módulo de Finanzas',
+          subtitle: standalone
+              ? 'Tu cuenta y tus datos'
+              : 'Opciones del módulo de Finanzas',
         ),
         const SizedBox(height: 16),
         _SyncCard(status: syncStatus, onSync: syncService?.syncNow),
@@ -585,16 +590,20 @@ class _MoreSection extends ConsumerWidget {
         const SizedBox(height: 16),
         SizedBox(
           width: double.infinity,
-          child: OutlinedButton.icon(
-            onPressed: () => context.go('/'),
-            icon: const Icon(Icons.arrow_back_ios_new, size: 14),
-            label: const Text('Volver a Slay'),
-          ),
+          child: standalone
+              ? const FinanceLogoutButton()
+              : OutlinedButton.icon(
+                  onPressed: () => context.go('/'),
+                  icon: const Icon(Icons.arrow_back_ios_new, size: 14),
+                  label: const Text('Volver a Slay'),
+                ),
         ),
         const SizedBox(height: 10),
-        const Center(
+        Center(
           child: Text(
-            'Módulo de finanzas personales de Slay.',
+            standalone
+                ? 'Slay Finanzas'
+                : 'Módulo de finanzas personales de Slay.',
             style: FinanceTextStyles.muted,
           ),
         ),

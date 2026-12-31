@@ -67,6 +67,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       } else {
         await repo.signIn(_emailCtrl.text.trim(), _passCtrl.text);
       }
+      TextInput.finishAutofillContext();
       if (mounted) context.go('/');
     } catch (e) {
       setState(() => _error = _friendlyError(e.toString()));
@@ -122,30 +123,33 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 440),
-              child: _LoginCard(
-                configured: configured,
-                isRegister: _isRegister,
-                obscure: _obscure,
-                loading: _loading,
-                error: _error,
-                formKey: _formKey,
-                emailCtrl: _emailCtrl,
-                passCtrl: _passCtrl,
-                emailFocus: _emailFocus,
-                passFocus: _passFocus,
-                onSubmit: _submit,
-                onToggleRegister: () {
-                  HapticFeedback.selectionClick();
-                  setState(() {
-                    _isRegister = !_isRegister;
-                    _error = null;
-                  });
-                },
-                onToggleObscure: () {
-                  HapticFeedback.selectionClick();
-                  setState(() => _obscure = !_obscure);
-                },
-                onContinueLocal: () => context.go('/'),
+              // Agrupa los campos para que el llavero ofrezca y guarde la clave.
+              child: AutofillGroup(
+                child: _LoginCard(
+                  configured: configured,
+                  isRegister: _isRegister,
+                  obscure: _obscure,
+                  loading: _loading,
+                  error: _error,
+                  formKey: _formKey,
+                  emailCtrl: _emailCtrl,
+                  passCtrl: _passCtrl,
+                  emailFocus: _emailFocus,
+                  passFocus: _passFocus,
+                  onSubmit: _submit,
+                  onToggleRegister: () {
+                    HapticFeedback.selectionClick();
+                    setState(() {
+                      _isRegister = !_isRegister;
+                      _error = null;
+                    });
+                  },
+                  onToggleObscure: () {
+                    HapticFeedback.selectionClick();
+                    setState(() => _obscure = !_obscure);
+                  },
+                  onContinueLocal: () => context.go('/'),
+                ),
               ),
             ),
           ),

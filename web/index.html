@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <title>Slay Finanzas</title>
+  <meta name="description" content="Finanzas personales: movimientos, cuentas y estadísticas.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#17110D">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Finanzas">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <style>
+    html, body {
+      margin: 0; height: 100%; background: #17110D; overscroll-behavior: none;
+      -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    }
+    #safe-area {
+      position: fixed; visibility: hidden; pointer-events: none;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right)
+        env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+    #carga {
+      position: fixed; inset: 0; display: grid; place-content: center;
+      justify-items: center; gap: 18px; color: #AD9483;
+      font: 14px ui-monospace, Menlo, monospace;
+    }
+    #carga img { width: 84px; height: 84px; }
+  </style>
+</head>
+<body>
+  <div id="safe-area"></div>
+  <div id="carga" role="status">
+    <img src="icons/icon-192.png" alt="">
+    <span>Abriendo Finanzas…</span>
+  </div>
+  <script>
+    // Zonas seguras del iPhone (arriba, derecha, abajo, izquierda) para Flutter.
+    window.slaySafeArea = () => {
+      const s = getComputedStyle(document.getElementById('safe-area'));
+      return [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft]
+        .map((v) => parseFloat(v) || 0);
+    };
+    window.addEventListener('flutter-first-frame', () => {
+      document.getElementById('carga').remove();
+    });
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js');
+    }
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

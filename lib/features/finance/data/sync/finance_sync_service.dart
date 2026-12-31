@@ -205,6 +205,9 @@ class FinanceSyncService implements FinanceSyncQueue {
 
   Future<void> refreshPending() => _refreshPending();
 
+  /// Cambios de Finanzas que todavía no se subieron a Supabase.
+  Future<int> pendingCount() => _pendingFinanceCount();
+
   void _scheduleSync() {
     if (_disposed) return;
     _debounce?.cancel();
