@@ -3,7 +3,7 @@
 <head>
   <base href="$FLUTTER_BASE_HREF">
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Slay Finanzas</title>
   <meta name="description" content="Finanzas personales: movimientos, cuentas y estadísticas.">
   <meta name="robots" content="noindex">
@@ -21,6 +21,9 @@
       margin: 0; height: 100%; background: #17110D; overscroll-behavior: none;
       -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
     }
+    /* Safari amplía la página al enfocar un campo con letra menor de 16px y
+       la deja ampliada: los toques dejan de coincidir con los botones. */
+    input, textarea { font-size: 16px !important; }
     #safe-area {
       position: fixed; visibility: hidden; pointer-events: none;
       padding: env(safe-area-inset-top) env(safe-area-inset-right)
@@ -41,6 +44,15 @@
     <span>Abriendo Finanzas…</span>
   </div>
   <script>
+    // Flutter reemplaza la etiqueta viewport al arrancar por una que permite
+    // ampliar y no llega a los bordes: se vuelve a poner la de la app.
+    const VIEWPORT = document.querySelector('meta[name=viewport]').content;
+    new MutationObserver(() => {
+      const meta = document.querySelector('meta[name=viewport]');
+      if (meta && meta.content !== VIEWPORT) meta.content = VIEWPORT;
+    }).observe(document.head, { childList: true });
+    // Safari ignora `user-scalable=no` en el gesto de pellizcar.
+    document.addEventListener('gesturestart', (e) => e.preventDefault());
     // Zonas seguras del iPhone (arriba, derecha, abajo, izquierda) para Flutter.
     window.slaySafeArea = () => {
       const s = getComputedStyle(document.getElementById('safe-area'));
